@@ -35,11 +35,11 @@ later) serves the files in `ui.dir`, `/usr/share/orcher/ui` unless set; `--no-ui
 it off. To serve a release yourself:
 
 ```bash
-gh release download v0.3.0 --repo orcher-io/ui -p 'orcher-ui-*'
-sha256sum -c orcher-ui-0.3.0.tar.gz.sha256
-gh attestation verify orcher-ui-0.3.0.tar.gz --repo orcher-io/ui
-tar -xzf orcher-ui-0.3.0.tar.gz
-ORCHER_UI_DIR=$PWD/orcher-ui-0.3.0 orchestrator
+gh release download v0.4.0 --repo orcher-io/ui -p 'orcher-ui-*'
+sha256sum -c orcher-ui-0.4.0.tar.gz.sha256
+gh attestation verify orcher-ui-0.4.0.tar.gz --repo orcher-io/ui
+tar -xzf orcher-ui-0.4.0.tar.gz
+ORCHER_UI_DIR=$PWD/orcher-ui-0.4.0 orchestrator
 ```
 
 > [!NOTE]
@@ -110,12 +110,14 @@ default transport, plain `fetch`.
 Bump `version` in `package.json` in a pull request, merge it, then push the tag:
 
 ```bash
-git tag v0.3.1 && git push origin v0.3.1
+git tag v0.4.1 && git push origin v0.4.1
 ```
 
 The Release workflow publishes `orcher-ui-<version>.tar.gz` (the static files,
 `LICENSE` and `THIRD_PARTY_NOTICES`), built reproducibly, with its SHA-256 and a
-build-provenance attestation. The engine image pins a release of it.
+build-provenance attestation. The engine image pins a release of it. The same
+version of the components is published to GitHub Packages as `@orcher-io/ui`,
+for apps that embed them.
 
 <br />
 
