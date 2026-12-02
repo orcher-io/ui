@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { ViewError } from '@/components/view-error';
 import {
   Box,
   Text,
@@ -64,7 +65,7 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
   const { activeDrawerId } = useDrawer();
   const { namespaces } = useNamespaceList();
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error, refresh } = useWorkflowList(
+  const { workflows, loading, error, failure, refresh } = useWorkflowList(
     resolveNamespace(namespaceFilter, globalNamespace),
   );
 
@@ -98,17 +99,7 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
 
   const runningCount = workflows.filter((wf) => wf.status === 'running' || wf.status === 'pending').length;
 
-  if (error) {
-    return (
-      <Box p="6" style={{ textAlign: 'center' }}>
-        <Heading size="4" color="red" mb="2">Connection Error</Heading>
-        <Text size="2" color="gray">{error}</Text>
-        <Box mt="3">
-          <Button variant="soft" onClick={refresh}><ReloadIcon /> Retry</Button>
-        </Box>
-      </Box>
-    );
-  }
+  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>

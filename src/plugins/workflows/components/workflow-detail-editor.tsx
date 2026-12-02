@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
+import { ViewError } from '@/components/view-error';
 import {
   Box,
   Text,
@@ -112,7 +113,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'terminate' | 'reset' | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const toast = useToastActions();
-  const { status, loading, error, refresh } = useWorkflowStatus(workflowId);
+  const { status, loading, error, failure, refresh } = useWorkflowStatus(workflowId);
   const {
     entries: journalEntries,
     loading: journalLoading,
@@ -159,15 +160,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     return <DetailSkeleton />;
   }
 
-  if (error) {
-    return (
-      <Flex direction="column" align="center" justify="center" gap="2" p="6" style={{ height: '100%' }}>
-        <Text color="red" weight="bold">Connection Error</Text>
-        <Text size="2" color="gray">{error}</Text>
-        <Button size="1" variant="soft" onClick={refresh}>Retry</Button>
-      </Flex>
-    );
-  }
+  if (failure && !status) return <ViewError error={failure} onRetry={refresh} />;
 
   const currentStatus = status?.status ?? 'unknown';
   const taskCount = journalEntries.filter(

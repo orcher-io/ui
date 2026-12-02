@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect, useMemo, type MouseEvent as ReactMouseEvent } from 'react';
+import { ViewError } from '@/components/view-error';
 import {
   Box,
   Text,
@@ -323,7 +324,7 @@ function CreateSchedulePanel({
 // ============================================================================
 
 export function SchedulesTable({ onSelectSchedule }: SchedulesTableProps) {
-  const { schedules, loading, error, refresh } = useScheduleList();
+  const { schedules, loading, error, failure, refresh } = useScheduleList();
   const { namespaces } = useNamespaceList();
   const { globalNamespace } = useGlobalNamespace();
   const [namespaceFilter, setNamespaceFilter] = useState('all');
@@ -362,17 +363,7 @@ export function SchedulesTable({ onSelectSchedule }: SchedulesTableProps) {
     finally { setActionLoading(null); }
   };
 
-  if (error) {
-    return (
-      <Box p="6" style={{ textAlign: 'center' }}>
-        <Heading size="4" color="red" mb="2">Connection Error</Heading>
-        <Text size="2" color="gray">{error}</Text>
-        <Box mt="3">
-          <Button variant="soft" onClick={refresh}><ReloadIcon /> Retry</Button>
-        </Box>
-      </Box>
-    );
-  }
+  if (failure && schedules.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>

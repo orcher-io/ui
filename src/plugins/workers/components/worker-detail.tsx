@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewError } from '@/components/view-error';
 import { useMemo, useState } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
 import {
@@ -326,7 +327,7 @@ interface WorkerDetailProps {
 
 export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) {
   const toast = useToastActions();
-  const { workers } = useWorkerList();
+  const { workers, failure, refresh } = useWorkerList();
   const { workflows } = useWorkflowList();
   const worker = workers.find((w) => w.id === workerId);
 
@@ -354,6 +355,9 @@ export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) 
   const runningWorkflows = relatedWorkflows.filter((wf) => wf.status === 'running');
   const recentWorkflows = relatedWorkflows.filter((wf) => wf.status !== 'running');
   const [confirmAction, setConfirmAction] = useState<'drain' | 'remove' | null>(null);
+
+  // Unreached is not the same as still loading, or not there
+  if (failure && !worker) return <ViewError error={failure} onRetry={refresh} />;
 
   if (!worker && workers.length === 0) {
     return <DetailSkeleton />;

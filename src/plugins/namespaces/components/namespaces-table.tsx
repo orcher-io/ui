@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewError } from '@/components/view-error';
 import {
   useState,
   useCallback,
@@ -341,7 +342,7 @@ function CreateNamespacePanel({
 }
 
 export function NamespacesTable() {
-  const { namespaces, loading, error, refresh } = useNamespaceList();
+  const { namespaces, loading, error, failure, refresh } = useNamespaceList();
   const [createOpen, setCreateOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const toast = useToastActions();
@@ -372,19 +373,7 @@ export function NamespacesTable() {
     }
   };
 
-  if (error) {
-    return (
-      <Box p="6" style={{ textAlign: 'center' }}>
-        <Heading size="4" color="red" mb="2">Connection Error</Heading>
-        <Text size="2" color="gray">{error}</Text>
-        <Box mt="3">
-          <Button variant="soft" onClick={refresh}>
-            <ReloadIcon /> Retry
-          </Button>
-        </Box>
-      </Box>
-    );
-  }
+  if (failure && namespaces.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>

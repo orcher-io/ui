@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { ViewError } from '@/components/view-error';
 import {
   Box,
   Text,
@@ -67,7 +68,7 @@ interface WorkersTableProps {
 }
 
 export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
-  const { workers, loading, error, refresh } = useWorkerList();
+  const { workers, loading, error, failure, refresh } = useWorkerList();
   const { namespaces } = useNamespaceList();
   const [namespaceFilter, setNamespaceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -98,17 +99,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
-  if (error) {
-    return (
-      <Box p="6" style={{ textAlign: 'center' }}>
-        <Heading size="4" color="red" mb="2">Connection Error</Heading>
-        <Text size="2" color="gray">{error}</Text>
-        <Box mt="3">
-          <Button variant="soft" onClick={refresh}><ReloadIcon /> Retry</Button>
-        </Box>
-      </Box>
-    );
-  }
+  if (failure && workers.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>

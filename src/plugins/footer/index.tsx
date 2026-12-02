@@ -7,6 +7,7 @@ import { SunIcon, MoonIcon } from '@radix-ui/react-icons';
 import { useTheme } from '@orcher/workbench-ui';
 import { useGlobalNamespace } from '../../contexts/namespace-context';
 import { apiFetch } from '@/lib/api-transport';
+import { useEngineConnection } from '@/lib/engine-connection';
 
 // ============================================================================
 // Connection indicator
@@ -30,24 +31,25 @@ function ConnectionDot({ connected }: { connected: boolean }) {
 
 export function OrcherFooterLeft() {
   const { globalNamespace } = useGlobalNamespace();
-  const [connected, setConnected] = useState(false);
+  // Every request reports whether the engine was reached; this check is the
+  // heartbeat that notices when no page is asking
+  const connected = useEngineConnection().status === 'online';
   const [gatewayUrl, setGatewayUrl] = useState('');
 
   // Fetch server config + check connection periodically
   useEffect(() => {
     const check = async () => {
       try {
-        const [connRes, cfgRes] = await Promise.all([
+        const [, cfgRes] = await Promise.all([
           apiFetch('/api/workflows?limit=1'),
           apiFetch('/api/config'),
         ]);
-        setConnected(connRes.ok);
         if (cfgRes.ok) {
           const cfg = await cfgRes.json();
           setGatewayUrl(cfg.gatewayUrl ?? '');
         }
       } catch {
-        setConnected(false);
+        // apiFetch has reported it
       }
     };
     check();
@@ -60,7 +62,7 @@ export function OrcherFooterLeft() {
       <Flex align="center" gap="1">
         <ConnectionDot connected={connected} />
         <Text style={{ fontSize: 11, color: connected ? 'var(--gray-10)' : 'var(--red-9)' }}>
-          {connected ? 'Connected' : 'Disconnected'}
+          {connected ? 'Connected' : 'Reconnecting…'}
         </Text>
       </Flex>
       <Text style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>

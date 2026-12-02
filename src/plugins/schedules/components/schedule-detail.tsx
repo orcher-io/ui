@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewError } from '@/components/view-error';
 import { useState, useRef, useEffect } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
 import { Box, Text, Flex, Badge, Button, Spinner } from '@radix-ui/themes';
@@ -47,7 +48,7 @@ export function ScheduleDetail({ scheduleId, onClose, onSelectWorkflow }: {
   onSelectWorkflow?: (wf: WorkflowListItem) => void;
 }) {
   const toast = useToastActions();
-  const { schedules, loading, refresh } = useScheduleList();
+  const { schedules, loading, failure, refresh } = useScheduleList();
   const { executions, loading: execLoading } = useScheduleExecutions(scheduleId);
   const schedule = schedules.find((s) => s.id === scheduleId);
   const [actionLoading, setActionLoading] = useState(false);
@@ -71,6 +72,9 @@ export function ScheduleDetail({ scheduleId, onClose, onSelectWorkflow }: {
   if (loading) {
     return <DetailSkeleton />;
   }
+
+  // Unreached is not the same as not there
+  if (failure && !schedule) return <ViewError error={failure} onRetry={refresh} />;
 
   if (!schedule) {
     return (

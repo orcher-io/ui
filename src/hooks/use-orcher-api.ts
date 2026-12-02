@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-transport';
+import { apiError, isUnreachable, toApiError, type ApiError } from '@/lib/api-error';
+import { useRefreshOnReconnect } from '@/lib/engine-connection';
 
 // ============================================================================
 // Types
@@ -67,90 +69,92 @@ export function resolveNamespace(localFilter: string, globalNamespace: string): 
 export function useWorkflowList(namespace?: string) {
   const [workflows, setWorkflows] = useState<WorkflowListItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const params = new URLSearchParams();
       if (namespace) params.set('namespace', namespace);
       const qs = params.toString();
       const res = await apiFetch(`/api/workflows${qs ? '?' + qs : ''}`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setWorkflows(data.workflows ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch workflows');
-      setWorkflows([]);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) setWorkflows([]);
     } finally {
       setLoading(false);
     }
   }, [namespace]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { workflows, loading, error, refresh };
+  return { workflows, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export function useWorkflowStatus(workflowId: string) {
   const [status, setStatus] = useState<WorkflowStatus | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     if (!workflowId) return;
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch(`/api/workflows/${workflowId}`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       setStatus(await res.json());
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch workflow status');
+    } catch (err) {
+      setFailure(toApiError(err));
     } finally {
       setLoading(false);
     }
   }, [workflowId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { status, loading, error, refresh };
+  return { status, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export function useJournal(workflowId: string, executionId: string) {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     if (!workflowId) return;
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch(`/api/workflows/${workflowId}/journal`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setEntries(data.entries ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch journal');
+    } catch (err) {
+      setFailure(toApiError(err));
     } finally {
       setLoading(false);
     }
   }, [workflowId, executionId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { entries, loading, error, refresh };
+  return { entries, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export interface LogEntry {
@@ -165,30 +169,30 @@ export interface LogEntry {
 export function useLogs(workflowId: string) {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     if (!workflowId) return;
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch(`/api/workflows/${workflowId}/logs`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setLogs(data.logs ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch logs');
+    } catch (err) {
+      setFailure(toApiError(err));
     } finally {
       setLoading(false);
     }
   }, [workflowId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { logs, loading, error, refresh };
+  return { logs, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 // ============================================================================
@@ -216,30 +220,32 @@ export interface BatchOperationItem {
 export function useBatchOperations() {
   const [operations, setOperations] = useState<BatchOperationItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch('/api/batch-operations');
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setOperations(data.batchOperations ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch batch operations');
-      setOperations([]);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) setOperations([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { operations, loading, error, refresh };
+  return { operations, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export async function apiCreateBatchOperation(data: {
@@ -254,13 +260,13 @@ export async function apiCreateBatchOperation(data: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error ?? `HTTP ${res.status}`); }
+  if (!res.ok) throw await apiError(res);
   return res.json();
 }
 
 export async function apiTerminateBatchOperation(id: string) {
   const res = await apiFetch(`/api/batch-operations/${encodeURIComponent(id)}/terminate`, { method: 'POST' });
-  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error ?? `HTTP ${res.status}`); }
+  if (!res.ok) throw await apiError(res);
   return res.json();
 }
 
@@ -294,16 +300,15 @@ export interface ScheduleItem {
 export function useScheduleList() {
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch('/api/schedules');
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       const items = (data.schedules ?? []).map((s: any) => ({
@@ -312,28 +317,31 @@ export function useScheduleList() {
         namespace: s.namespace || s.taskTemplate?.namespace,
       }));
       setSchedules(items);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch schedules');
-      setSchedules([]);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) setSchedules([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { schedules, loading, error, refresh };
+  return { schedules, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export async function apiPauseSchedule(id: string) {
   const res = await apiFetch(`/api/schedules/${encodeURIComponent(id)}?action=pause`, { method: 'POST' });
-  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error ?? `HTTP ${res.status}`); }
+  if (!res.ok) throw await apiError(res);
   return res.json();
 }
 
 export async function apiResumeSchedule(id: string) {
   const res = await apiFetch(`/api/schedules/${encodeURIComponent(id)}?action=resume`, { method: 'POST' });
-  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error ?? `HTTP ${res.status}`); }
+  if (!res.ok) throw await apiError(res);
   return res.json();
 }
 
@@ -355,31 +363,33 @@ export interface ScheduleExecutionItem {
 export function useScheduleExecutions(scheduleId: string) {
   const [executions, setExecutions] = useState<ScheduleExecutionItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     if (!scheduleId) return;
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch(`/api/schedules/${encodeURIComponent(scheduleId)}/executions`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setExecutions(data.executions ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch schedule executions');
-      setExecutions([]);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) setExecutions([]);
     } finally {
       setLoading(false);
     }
   }, [scheduleId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { executions, loading, error, refresh };
+  return { executions, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export async function apiCreateSchedule(data: {
@@ -407,13 +417,13 @@ export async function apiCreateSchedule(data: {
       },
     }),
   });
-  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error ?? `HTTP ${res.status}`); }
+  if (!res.ok) throw await apiError(res);
   return res.json();
 }
 
 export async function apiDeleteSchedule(id: string) {
   const res = await apiFetch(`/api/schedules/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.error ?? `HTTP ${res.status}`); }
+  if (!res.ok) throw await apiError(res);
   return res.json();
 }
 
@@ -445,30 +455,32 @@ export interface WorkerItem {
 export function useWorkerList() {
   const [workers, setWorkers] = useState<WorkerItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch('/api/workers');
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setWorkers(data.workers ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch workers');
-      setWorkers([]);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) setWorkers([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { workers, loading, error, refresh };
+  return { workers, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 // ============================================================================
@@ -478,30 +490,32 @@ export function useWorkerList() {
 export function useNamespaceList() {
   const [namespaces, setNamespaces] = useState<NamespaceItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailure(null);
     try {
       const res = await apiFetch('/api/namespaces');
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
+        throw await apiError(res);
       }
       const data = await res.json();
       setNamespaces(data.namespaces ?? []);
-    } catch (err: any) {
-      setError(err.message ?? 'Failed to fetch namespaces');
-      setNamespaces([]);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) setNamespaces([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
 
-  return { namespaces, loading, error, refresh };
+  return { namespaces, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export async function apiCreateNamespace(data: {
@@ -516,8 +530,7 @@ export async function apiCreateNamespace(data: {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
+    throw await apiError(res);
   }
   return res.json();
 }
@@ -527,8 +540,7 @@ export async function apiDeleteNamespace(name: string) {
     method: 'DELETE',
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
+    throw await apiError(res);
   }
   return res.json();
 }
@@ -538,8 +550,7 @@ export async function apiDeprecateNamespace(name: string) {
     method: 'POST',
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
+    throw await apiError(res);
   }
   return res.json();
 }
@@ -559,8 +570,7 @@ export async function apiResetWorkflow(
     body: JSON.stringify({ target_event_id: targetEventId, reason }),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
+    throw await apiError(res);
   }
   return res.json();
 }
@@ -576,8 +586,7 @@ export async function apiCancelWorkflow(
     body: JSON.stringify({ reason, force }),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `HTTP ${res.status}`);
+    throw await apiError(res);
   }
   return res.json();
 }

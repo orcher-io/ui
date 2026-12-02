@@ -9,6 +9,7 @@
  */
 import {
   EngineError,
+  EngineUnreachableError,
   cancelExecution,
   createBatchOperation,
   createNamespace,
@@ -45,13 +46,53 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-/** An engine failure as the server routes reported it: 401 passes through, the rest is 502. */
+/**
+ * A failure, answered as the hosted console's routes answer one:
+ *
+ *   { error: { message, code?, suggestion?, action?, detail? } }
+ *
+ * so the same hooks read both. What the engine said, it said with its own
+ * status (a 404 is a 404, a 403 a 403). A 502 means the engine was not reached:
+ * no response came back, or what came back was a proxy speaking for it, such
+ * as `pnpm dev`'s answer while the engine is stopped. Anything else went wrong
+ * here, in the dashboard, and says so rather than blaming the engine.
+ */
 function failure(err: unknown, fallback: string): Response {
-  const message = err instanceof Error && err.message ? err.message : fallback;
-  if (err instanceof EngineError && err.status === 401) {
-    return json({ error: message }, 401);
+  if (err instanceof EngineUnreachableError || (err instanceof EngineError && notTheEngine(err))) {
+    return json(
+      {
+        error: {
+          message: "Can't reach the engine.",
+          code: 'ENGINE_UNREACHABLE',
+          suggestion: 'It may be stopped or restarting. The dashboard keeps trying.',
+          detail: err.message,
+        },
+      },
+      502,
+    );
   }
-  return json({ error: message }, 502);
+  if (err instanceof EngineError) {
+    return json(
+      {
+        error: {
+          message: err.message,
+          code: err.code,
+          suggestion: err.suggestion,
+          action: err.actionType ?? (err.status === 401 ? 'login' : undefined),
+        },
+      },
+      err.status,
+    );
+  }
+  return json(
+    { error: { message: fallback, detail: err instanceof Error ? err.message : String(err) } },
+    500,
+  );
+}
+
+/** A gateway status, or a server error the engine did not write itself */
+function notTheEngine(err: EngineError): boolean {
+  return [502, 503, 504].includes(err.status) || (err.status >= 500 && !err.structured);
 }
 
 function attempt(fallback: string, run: () => Promise<Response>): Promise<Response> {
@@ -147,19 +188,14 @@ route('POST', '/api/workflows/:id/cancel', (req, { id }) =>
   }),
 );
 
-route('POST', '/api/workflows/:id/reset', async (req, { id }) => {
-  const body = await req.json().catch(() => ({}));
-  try {
+// What the engine refuses, and why, passes through: a bad entry (400), an
+// unknown execution (404), a run that may not be reset now (409)
+route('POST', '/api/workflows/:id/reset', (req, { id }) =>
+  attempt('Failed to reset workflow', async () => {
+    const body = await req.json().catch(() => ({}));
     return json(await resetExecution(id, Number(body.target_event_id), body.reason ?? ''));
-  } catch (err) {
-    // What the engine refused, and why, is the caller's to know: a bad entry
-    // (400), an unknown execution (404), a run that may not be reset now (409)
-    if (err instanceof EngineError && [400, 404, 409].includes(err.status)) {
-      return json({ error: err.message }, err.status);
-    }
-    return failure(err, 'Failed to reset workflow');
-  }
-});
+  }),
+);
 
 // ── Namespaces ───────────────────────────────────────────────────────────────
 
