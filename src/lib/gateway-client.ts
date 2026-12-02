@@ -7,15 +7,67 @@
  * elsewhere (a development proxy, a test).
  */
 
-/** A response from the engine that was not a success. */
+/**
+ * A response from the engine that was not a success.
+ *
+ * The engine answers a failure as `{ error: { code, message, details? } }`;
+ * its fields are kept, so the dashboard can show the engine's sentence rather
+ * than the JSON around it. A body the engine did not write that way (a proxy's
+ * error page, a plain-text rejection) leaves `structured` false.
+ */
 export class EngineError extends Error {
+  readonly code?: string;
+  readonly suggestion?: string;
+  /** A recovery step the engine names, such as `login` */
+  readonly actionType?: string;
+  /** Whether the body was the engine's JSON error */
+  readonly structured: boolean;
+
   constructor(
     readonly status: number,
-    message: string,
+    body: string,
+    statusText: string,
   ) {
-    super(message);
+    const parsed = parseEngineError(body);
+    super(parsed?.message ?? plainText(body) ?? `Engine request failed (${status} ${statusText})`);
     this.name = 'EngineError';
+    this.structured = parsed !== null;
+    this.code = parsed?.code;
+    this.suggestion = parsed?.suggestion;
+    this.actionType = parsed?.actionType;
   }
+}
+
+/** The engine could not be asked at all: refused, unresolvable, or cut off. */
+export class EngineUnreachableError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = 'EngineUnreachableError';
+  }
+}
+
+function parseEngineError(
+  body: string,
+): { message?: string; code?: string; suggestion?: string; actionType?: string } | null {
+  try {
+    const e = JSON.parse(body)?.error;
+    if (!e || typeof e !== 'object') return null;
+    return {
+      message: typeof e.message === 'string' && e.message ? e.message : undefined,
+      code: typeof e.code === 'string' ? e.code : undefined,
+      suggestion: typeof e.details?.suggestion === 'string' ? e.details.suggestion : undefined,
+      actionType: typeof e.details?.action?.type === 'string' ? e.details.action.type : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** A short plain-text body, as a message; not an HTML page */
+function plainText(body: string): string | undefined {
+  const text = body.trim();
+  if (!text || text.length > 300 || text.startsWith('<')) return undefined;
+  return text;
 }
 
 export interface EngineConnection {
@@ -45,12 +97,18 @@ async function engineRequest(path: string, init: RequestInit | undefined, apiKey
 }
 
 async function gatewayFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await engineRequest(path, init, connection.apiKey());
+  let res: Response;
+  try {
+    res = await engineRequest(path, init, connection.apiKey());
+  } catch (err) {
+    // fetch rejects only when no response came back at all
+    throw new EngineUnreachableError(err);
+  }
 
   if (!res.ok) {
     if (res.status === 401) connection.onUnauthorized?.();
     const body = await res.text().catch(() => '');
-    throw new EngineError(res.status, `Engine ${res.status}: ${body || res.statusText}`);
+    throw new EngineError(res.status, body, res.statusText);
   }
 
   // DELETE and some actions answer with no body

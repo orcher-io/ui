@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect, useMemo, type MouseEvent as ReactMouseEvent } from 'react';
+import { ViewError } from '@/components/view-error';
 import {
   Box,
   Text,
@@ -274,7 +275,7 @@ function CreateBatchPanel({ open, onClose, onCreated }: { open: boolean; onClose
 // ============================================================================
 
 export function BatchOperationsTable() {
-  const { operations, loading, error, refresh } = useBatchOperations();
+  const { operations, loading, error, failure, refresh } = useBatchOperations();
   const [createOpen, setCreateOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const toast = useToastActions();
@@ -287,15 +288,7 @@ export function BatchOperationsTable() {
     finally { setActionLoading(null); }
   };
 
-  if (error) {
-    return (
-      <Box p="6" style={{ textAlign: 'center' }}>
-        <Heading size="4" color="red" mb="2">Connection Error</Heading>
-        <Text size="2" color="gray">{error}</Text>
-        <Box mt="3"><Button variant="soft" onClick={refresh}><ReloadIcon /> Retry</Button></Box>
-      </Box>
-    );
-  }
+  if (failure && operations.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>

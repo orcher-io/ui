@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { ViewError } from '@/components/view-error';
 import {
   Box,
   Text,
@@ -809,7 +810,7 @@ export function WorkflowTimelines({
   const [viewMode, setViewMode] = useState<ViewMode>("hour");
   const [anchorDate, setAnchorDate] = useState<Date | null>(null);
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error, refresh } = useWorkflowList(
+  const { workflows, loading, error, failure, refresh } = useWorkflowList(
     resolveNamespace(namespace, globalNamespace),
   );
 
@@ -883,23 +884,7 @@ export function WorkflowTimelines({
     );
   }
 
-  if (error) {
-    return (
-      <Box p="6" style={{ textAlign: "center" }}>
-        <Heading size="4" color="red" mb="2">
-          Connection Error
-        </Heading>
-        <Text size="2" color="gray">
-          {error}
-        </Text>
-        <Box mt="3">
-          <Button variant="soft" onClick={refresh}>
-            <ReloadIcon /> Retry
-          </Button>
-        </Box>
-      </Box>
-    );
-  }
+  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   return (
     <Flex direction="column" style={{ height: "100%" }}>

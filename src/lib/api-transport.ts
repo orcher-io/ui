@@ -7,6 +7,7 @@
  * routes in the browser against the engine's REST API.
  */
 import { handleApiRequest } from './engine-routes';
+import { reportResponse, reportUnreachable } from './engine-connection';
 
 export type ApiTransport = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -16,9 +17,20 @@ export function setApiTransport(next: ApiTransport): void {
   transport = next;
 }
 
-/** Request one of the dashboard's `/api/*` routes. */
-export function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  return transport(path, init);
+/**
+ * Request one of the dashboard's `/api/*` routes. Each outcome tells the
+ * connection state whether the engine was reached (engine-connection.ts).
+ */
+export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await transport(path, init);
+  } catch (err) {
+    reportUnreachable();
+    throw err;
+  }
+  reportResponse(res.status);
+  return res;
 }
 
 /** Answers `/api/*` in the browser by calling the engine directly. */

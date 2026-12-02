@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewError } from '@/components/view-error';
 import { useMemo } from 'react';
 import { Box, Text, Flex, Badge, Heading, Card, ScrollArea, Spinner } from '@radix-ui/themes';
 import {
@@ -181,7 +182,7 @@ function timeAgo(dateStr?: string): string {
 
 export function WorkflowsOverview() {
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error } = useWorkflowList(
+  const { workflows, loading, failure, refresh } = useWorkflowList(
     resolveNamespace('all', globalNamespace),
   );
 
@@ -199,13 +200,7 @@ export function WorkflowsOverview() {
     );
   }
 
-  if (error) {
-    return (
-      <Flex align="center" justify="center" style={{ height: '100%' }}>
-        <Text color="red">{error}</Text>
-      </Flex>
-    );
-  }
+  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
   // ---- Chart.js data objects ----
 

@@ -30,7 +30,21 @@ export { ConfirmDialog } from './components/confirm-dialog';
 export { HelpTip } from './components/help-tip';
 export { CronBuilder } from './components/cron-builder';
 export { ErrorBoundary } from './components/error-boundary';
+export { ViewError } from './components/view-error';
+export { ConnectionBanner } from './components/connection-banner';
 export { TableSkeleton, CardSkeleton, DetailSkeleton, PageSkeleton } from './components/loading-skeleton';
+
+// Errors and the connection to the backend
+export { apiError, toApiError, isUnreachable } from './lib/api-error';
+export type { ApiError } from './lib/api-error';
+export {
+  useEngineConnection,
+  useRefreshOnReconnect,
+  retryNow,
+  setBackendLabel,
+  backendLabel,
+} from './lib/engine-connection';
+export type { ConnectionState } from './lib/engine-connection';
 
 // Utils
 export { cronToText } from './utils/cron-text';

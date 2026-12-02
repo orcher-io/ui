@@ -29,6 +29,7 @@ import { OrcherFooterLeft, OrcherFooterRight } from '@/plugins/footer';
 import { WelcomePage, shouldShowWelcome, markWelcomeSeen } from '@/plugins/welcome';
 import { GlobalNamespaceSelector } from '@/plugins/header';
 import { NamespaceProvider, useGlobalNamespace } from '@/contexts/namespace-context';
+import { ConnectionBanner } from '@/components/connection-banner';
 
 // Orcher plugins
 import {
@@ -760,7 +761,12 @@ function OrcherShell() {
     <DrawerContext.Provider value={{ openDrawer, openScheduleDrawer, openWorkerDrawer, closeDrawer, activeDrawerId: drawerState.id, activeDrawerType: drawerState.type }}>
       <Shell
         renderEditor={renderEditor}
-        header={<Header left={<GlobalNamespaceSelector />} />}
+        header={
+          <>
+            <Header left={<GlobalNamespaceSelector />} />
+            <ConnectionBanner />
+          </>
+        }
         breadcrumbBar={<BreadcrumbBar />}
         activityBarItems={activityBarItems}
         activityBarBottomItems={activityBarBottomItems}

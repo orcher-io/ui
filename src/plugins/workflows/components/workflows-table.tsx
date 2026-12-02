@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewError } from '@/components/view-error';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Box,
@@ -344,7 +345,7 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
   const { activeDrawerId } = useDrawer();
   const { namespaces } = useNamespaceList();
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error, refresh } = useWorkflowList(
+  const { workflows, loading, error, failure, refresh } = useWorkflowList(
     resolveNamespace(namespaceFilter, globalNamespace),
   );
 
@@ -428,28 +429,8 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
       {/* Content */}
       {loading ? (
         <TableSkeleton rows={8} columns={6} />
-      ) : error ? (
-        <Flex
-          direction="column"
-          align="center"
-          justify="center"
-          gap="3"
-          p="6"
-          style={{ flex: 1 }}
-        >
-          <Text color="red" weight="bold">
-            Connection Error
-          </Text>
-          <Text size="2" color="gray">
-            {error}
-          </Text>
-          <Text size="1" color="gray">
-            Make sure the orchestrator is running.
-          </Text>
-          <Button size="2" variant="soft" onClick={refresh}>
-            Retry
-          </Button>
-        </Flex>
+      ) : failure && workflows.length === 0 ? (
+        <ViewError error={failure} onRetry={refresh} />
       ) : (
         <ScrollArea style={{ flex: 1 }}>
           <Box p="3">
