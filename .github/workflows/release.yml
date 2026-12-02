@@ -62,13 +62,13 @@ jobs:
 
       # The components, as TypeScript source the embedding app compiles (it
       # lists @orcher-io/ui in transpilePackages). `files` in package.json
-      # limits the package to src/; the tag checkout is a detached HEAD,
-      # hence --no-git-checks. Before the release, so a version that failed
-      # to publish is not announced.
+      # limits the package to src/. npm rather than pnpm publishes it: npm reads
+      # the token from the .npmrc setup-node wrote. Before the release, so a
+      # version that failed to publish is not announced.
       - name: Publish @orcher-io/ui
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm publish --no-git-checks
+        run: npm publish
 
       - name: Release
         env:
