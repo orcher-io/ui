@@ -15,6 +15,9 @@
     "./utils/*": "./src/utils/*.ts",
     "./lib/*": "./src/lib/*.ts"
   },
+  "files": [
+    "src"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/orcher-io/ui.git"
@@ -51,17 +54,22 @@
     "dagre": "^0.8.5",
     "framer-motion": "^11.15.0",
     "lucide-react": "^1.7.0",
+    "react-chartjs-2": "^5.3.1",
+    "zustand": "^5.0.0"
+  },
+  "peerDependencies": {
     "next": "^15.1.6",
     "react": "^18.3.1",
-    "react-chartjs-2": "^5.3.1",
-    "react-dom": "^18.3.1",
-    "zustand": "^5.0.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "license-webpack-plugin": "^4.0.2",
+    "next": "^15.1.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "typescript": "~5.9.2"
   },
   "packageManager": "pnpm@11.10.0"

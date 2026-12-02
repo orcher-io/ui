@@ -1,7 +1,9 @@
 name: Release
 
-# Publishes the static dashboard the engine image serves. Push a tag that
-# matches package.json's version: git tag v0.2.0 && git push origin v0.2.0
+# Publishes the static dashboard the engine image serves, and the same
+# version's components as @orcher-io/ui on GitHub Packages, for apps that
+# embed them. Push a tag that matches package.json's version:
+# git tag v0.2.0 && git push origin v0.2.0
 on:
   push:
     tags: ['v*']
@@ -10,6 +12,7 @@ permissions:
   contents: write # the release
   id-token: write # build-provenance attestation
   attestations: write
+  packages: write # @orcher-io/ui on GitHub Packages
 
 jobs:
   release:
@@ -22,6 +25,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+          # Writes an .npmrc that authenticates @orcher-io to GitHub Packages
+          # with NODE_AUTH_TOKEN, for the publish step
+          registry-url: https://npm.pkg.github.com
+          scope: '@orcher-io'
 
       - name: The tag is the package version
         run: |
@@ -52,6 +59,16 @@ jobs:
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: ${{ env.ASSET }}
+
+      # The components, as TypeScript source the embedding app compiles (it
+      # lists @orcher-io/ui in transpilePackages). `files` in package.json
+      # limits the package to src/; the tag checkout is a detached HEAD,
+      # hence --no-git-checks. Before the release, so a version that failed
+      # to publish is not announced.
+      - name: Publish @orcher-io/ui
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm publish --no-git-checks
 
       - name: Release
         env:
