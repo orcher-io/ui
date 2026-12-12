@@ -63,3 +63,8 @@ WORKBENCH_DIR=../workbench pnpm dev
 Keep a pull request to one change. A change that needs something new from the
 engine's REST API starts as an issue on
 [orcher-io/orcher](https://github.com/orcher-io/orcher).
+
+Agent attribution is not accepted: a commit or pull request description that
+credits a coding agent, through a co-author trailer, an agent's bot account as
+author or committer, or a "Generated with" footer, fails the
+`agent-attribution` check.
