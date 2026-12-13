@@ -194,8 +194,8 @@ function CreateNamespacePanel({
       await apiCreateNamespace({
         name: name.trim(),
         description: description.trim() || undefined,
-        retention_period_days: Number(retention) || 7,
-        owner_email: ownerEmail.trim() || undefined,
+        retentionPeriodDays: Number(retention) || 7,
+        ownerEmail: ownerEmail.trim() || undefined,
       });
       setName('');
       setDescription('');
@@ -436,13 +436,13 @@ export function NamespacesTable() {
                     </Text>
                   </Table.Cell>
                   <Table.Cell>
-                    <Text style={{ fontSize: 'inherit' }}>{ns.retention_period_days}d</Text>
+                    <Text style={{ fontSize: 'inherit' }}>{ns.retentionPeriodDays}d</Text>
                   </Table.Cell>
                   <Table.Cell>
-                    <Text color="gray" style={{ fontSize: 'inherit' }}>{ns.owner_email || '\u2014'}</Text>
+                    <Text color="gray" style={{ fontSize: 'inherit' }}>{ns.ownerEmail || '\u2014'}</Text>
                   </Table.Cell>
                   <Table.Cell>
-                    <Text color="gray" style={{ fontSize: 'inherit' }}>{timeAgo(ns.created_at)}</Text>
+                    <Text color="gray" style={{ fontSize: 'inherit' }}>{timeAgo(ns.createdAt ?? undefined)}</Text>
                   </Table.Cell>
                 </Table.Row>
               ))}
