@@ -37,10 +37,10 @@ export interface NamespaceItem {
   name: string;
   status: string;
   description: string;
-  owner_email: string;
-  retention_period_days: number;
-  created_at: string;
-  updated_at: string;
+  ownerEmail: string;
+  retentionPeriodDays: number;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 export interface JournalEntry {
@@ -521,8 +521,8 @@ export function useNamespaceList() {
 export async function apiCreateNamespace(data: {
   name: string;
   description?: string;
-  retention_period_days?: number;
-  owner_email?: string;
+  retentionPeriodDays?: number;
+  ownerEmail?: string;
 }) {
   const res = await apiFetch('/api/namespaces', {
     method: 'POST',

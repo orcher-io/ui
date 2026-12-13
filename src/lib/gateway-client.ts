@@ -279,10 +279,10 @@ export interface NamespaceInfo {
   name: string;
   status: string;
   description: string;
-  owner_email: string;
-  retention_period_days: number;
-  created_at: string;
-  updated_at: string;
+  ownerEmail: string;
+  retentionPeriodDays: number;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 export async function listNamespaces(limit = 100, offset = 0): Promise<NamespaceInfo[]> {
@@ -300,8 +300,8 @@ export async function getNamespace(name: string): Promise<NamespaceInfo> {
 export async function createNamespace(data: {
   name: string;
   description?: string;
-  retention_period_days?: number;
-  owner_email?: string;
+  retentionPeriodDays?: number;
+  ownerEmail?: string;
 }): Promise<NamespaceInfo> {
   return gatewayFetch('/namespaces', {
     method: 'POST',
@@ -311,7 +311,7 @@ export async function createNamespace(data: {
 
 export async function updateNamespace(
   name: string,
-  data: { description?: string; retention_period_days?: number },
+  data: { description?: string; retentionPeriodDays?: number },
 ): Promise<NamespaceInfo> {
   return gatewayFetch(`/namespaces/${encodeURIComponent(name)}`, {
     method: 'PUT',
