@@ -1,5 +1,19 @@
 const path = require('path');
 const fs = require('fs');
+const { execFileSync } = require('child_process');
+
+/** The commit being built, or the version outside a git checkout */
+function buildId() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: __dirname,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return `v${require('./package.json').version}`;
+  }
+}
 
 // The workbench packages come from npm. To edit workbench and this app
 // together, point WORKBENCH_DIR at a workbench checkout
@@ -67,6 +81,13 @@ const baseConfig = {
   // Allow an isolated build dir (e.g. to run a second dev server without
   // clobbering the primary .next). Defaults to the standard .next.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Next names each build with a random id that it writes into the pages, so
+  // building one tag twice gave two archives and the engine's pinned checksum
+  // no longer matched. The commit being built is the id instead, or the
+  // version when the source is not a git checkout. The same commit then
+  // builds to the same files in the same directory; Next still hashes the
+  // absolute path into a few module ids, so another directory differs.
+  generateBuildId: () => buildId(),
   transpilePackages: Object.keys(workbenchSources),
   webpack: (config, { isServer, dev }) => {
     if (!isServer && !dev) {

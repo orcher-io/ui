@@ -26,3 +26,11 @@ jobs:
       # Also checks every bundled package's licence against the allow-list
       - name: Build
         run: pnpm build
+      # The engine pins a release by its checksum, so the same commit must
+      # build to the same files every time
+      - name: A second build gives the same files
+        run: |
+          mv out "$RUNNER_TEMP/first"
+          rm -rf .next
+          pnpm build
+          diff -r "$RUNNER_TEMP/first" out
