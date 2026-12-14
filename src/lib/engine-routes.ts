@@ -132,7 +132,8 @@ route('GET', '/api/workflows', (_req, _p, url) =>
       status: url.searchParams.get('status') ?? undefined,
       workflowName: url.searchParams.get('workflowName') ?? undefined,
       namespace: url.searchParams.get('namespace') ?? undefined,
-      limit: num(url, 'limit', 10000),
+      // The most the engine returns in one page; it lowers anything higher to this
+      limit: num(url, 'limit', 1000),
       offset: num(url, 'offset', 0),
     });
     return json({

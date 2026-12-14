@@ -34,6 +34,7 @@ const STATUS_OPTIONS = ['all', 'running', 'completed', 'failed', 'canceled', 'pe
 import { getPageSize, getRefreshInterval, getSetting } from '../../../hooks/use-settings';
 import { useDrawer } from '../../../contexts/drawer-context';
 import { TableSkeleton } from '../../../components/loading-skeleton';
+import { PartialListNotice } from '@/components/partial-list-notice';
 const PAGE_SIZE = getPageSize();
 
 function timeAgo(dateStr?: string): string {
@@ -65,7 +66,7 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
   const { activeDrawerId } = useDrawer();
   const { namespaces } = useNamespaceList();
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error, failure, refresh } = useWorkflowList(
+  const { workflows, total, loading, error, failure, refresh } = useWorkflowList(
     resolveNamespace(namespaceFilter, globalNamespace),
   );
 
@@ -150,6 +151,8 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
           <ReloadIcon />
         </Button>
       </Flex>
+
+      <PartialListNotice shown={workflows.length} total={total} />
 
       {/* Table */}
       <ScrollArea style={{ flex: 1 }}>

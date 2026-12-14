@@ -18,6 +18,7 @@ import {
 import { Line, Doughnut, Bar } from 'react-chartjs-2';
 import { useWorkflowList, resolveNamespace, type WorkflowListItem } from '../../../hooks/use-orcher-api';
 import { useGlobalNamespace } from '../../../contexts/namespace-context';
+import { PartialListNotice } from '@/components/partial-list-notice';
 
 // Register Chart.js components
 ChartJS.register(
@@ -182,7 +183,7 @@ function timeAgo(dateStr?: string): string {
 
 export function WorkflowsOverview() {
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, failure, refresh } = useWorkflowList(
+  const { workflows, total, loading, failure, refresh } = useWorkflowList(
     resolveNamespace('all', globalNamespace),
   );
 
@@ -334,6 +335,7 @@ export function WorkflowsOverview() {
 
   return (
     <ScrollArea style={{ height: '100%' }}>
+      <PartialListNotice shown={workflows.length} total={total} />
       <Box p="4" style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
         <Flex align="center" justify="between" mb="4">

@@ -66,8 +66,14 @@ export function resolveNamespace(localFilter: string, globalNamespace: string): 
   return undefined;
 }
 
+/**
+ * The newest workflow runs, at most one page of the engine's (1,000).
+ * `total` is how many the engine holds for this namespace; when it is more
+ * than `workflows.length`, the list is only part of them.
+ */
 export function useWorkflowList(namespace?: string) {
   const [workflows, setWorkflows] = useState<WorkflowListItem[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
@@ -83,12 +89,18 @@ export function useWorkflowList(namespace?: string) {
         throw await apiError(res);
       }
       const data = await res.json();
-      setWorkflows(data.workflows ?? []);
+      const list: WorkflowListItem[] = data.workflows ?? [];
+      setWorkflows(list);
+      // A server that does not report the total is taken to have sent everything
+      setTotal(Math.max(Number(data.totalCount) || 0, list.length));
     } catch (err) {
       const f = toApiError(err);
       setFailure(f);
       // Keep what is on screen while the engine is away; anything else, it no longer stands
-      if (!isUnreachable(f)) setWorkflows([]);
+      if (!isUnreachable(f)) {
+        setWorkflows([]);
+        setTotal(0);
+      }
     } finally {
       setLoading(false);
     }
@@ -97,7 +109,7 @@ export function useWorkflowList(namespace?: string) {
   useEffect(() => { refresh(); }, [refresh]);
   useRefreshOnReconnect(refresh);
 
-  return { workflows, loading, error: failure?.message ?? null, failure, refresh };
+  return { workflows, total, loading, error: failure?.message ?? null, failure, refresh };
 }
 
 export function useWorkflowStatus(workflowId: string) {
