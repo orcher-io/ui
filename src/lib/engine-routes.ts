@@ -128,8 +128,11 @@ function route(method: string, path: string, handler: Handler): void {
 
 route('GET', '/api/workflows', (_req, _p, url) =>
   attempt('Failed to list workflows', async () => {
+    const status = url.searchParams.get('status') ?? undefined;
     const result = await listExecutions({
-      status: url.searchParams.get('status') ?? undefined,
+      // The dashboard says "canceled"; the engine takes "cancelled"
+      status: status === 'canceled' ? 'cancelled' : status,
+      search: url.searchParams.get('search') ?? undefined,
       workflowName: url.searchParams.get('workflowName') ?? undefined,
       namespace: url.searchParams.get('namespace') ?? undefined,
       // The most the engine returns in one page; it lowers anything higher to this
