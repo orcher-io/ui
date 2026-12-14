@@ -94,7 +94,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
       }
       return true;
     });
-  }, [workers, statusFilter, namespaceFilter]);
+  }, [workers, statusFilter, effectiveNs]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
