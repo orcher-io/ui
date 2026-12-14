@@ -130,24 +130,55 @@ function computeStatusDistribution(workflows: WorkflowListItem[]) {
   return counts;
 }
 
-function computeTimelineData(workflows: WorkflowListItem[]) {
-  const buckets: Record<string, { completed: number; failed: number }> = {};
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+/** Bucket sizes to choose from, smallest first */
+const STEPS = [MINUTE, 5 * MINUTE, 15 * MINUTE, HOUR, 6 * HOUR, DAY, 7 * DAY];
+/** At most this many points on the chart */
+const MAX_BUCKETS = 48;
+
+const pad = (n: number) => n.toString().padStart(2, '0');
+
+/**
+ * Completed and failed runs over time, from the first run started to now, in
+ * the smallest buckets that keep the chart to MAX_BUCKETS points. Every bucket
+ * in the range is there, empty ones as zero, so there are at least two points
+ * to draw a line between.
+ */
+function computeTimelineData(workflows: WorkflowListItem[], now = Date.now()) {
+  const times = workflows
+    .map((w) => (w.startedAt ? new Date(w.startedAt).getTime() : NaN))
+    .filter((t) => !Number.isNaN(t));
+  const empty = { labels: [] as string[], completed: [] as number[], failed: [] as number[] };
+  if (times.length === 0) return empty;
+
+  const first = Math.min(...times);
+  const span = Math.max(now - first, 1);
+  const step = STEPS.find((s) => span / s <= MAX_BUCKETS) ?? STEPS[STEPS.length - 1];
+  const start = Math.floor(first / step) * step;
+  const count = Math.max(Math.floor((now - start) / step) + 1, 2);
+
+  const completed = new Array<number>(count).fill(0);
+  const failed = new Array<number>(count).fill(0);
   for (const w of workflows) {
-    if (!w.startedAt) continue;
-    const t = new Date(w.startedAt);
-    const key = `${(t.getMonth() + 1).toString().padStart(2, '0')}/${t.getDate().toString().padStart(2, '0')}`;
-    if (!buckets[key]) buckets[key] = { completed: 0, failed: 0 };
-    if (w.status === 'completed') buckets[key].completed++;
-    else if (w.status === 'failed') buckets[key].failed++;
+    const t = w.startedAt ? new Date(w.startedAt).getTime() : NaN;
+    if (Number.isNaN(t)) continue;
+    const at = Math.min(Math.max(Math.floor((t - start) / step), 0), count - 1);
+    if (w.status === 'completed') completed[at]++;
+    else if (w.status === 'failed') failed[at]++;
   }
-  return Object.entries(buckets)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .reduce((acc, [time, data]) => {
-      acc.labels.push(time);
-      acc.completed.push(data.completed);
-      acc.failed.push(data.failed);
-      return acc;
-    }, { labels: [] as string[], completed: [] as number[], failed: [] as number[] });
+
+  const spansDays = new Date(start).toDateString() !== new Date(start + (count - 1) * step).toDateString();
+  const labels = Array.from({ length: count }, (_, i) => {
+    const t = new Date(start + i * step);
+    const day = `${pad(t.getMonth() + 1)}/${pad(t.getDate())}`;
+    if (step >= DAY) return day;
+    const time = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+    return spansDays ? `${day} ${time}` : time;
+  });
+
+  return { labels, completed, failed };
 }
 
 function computeWorkflowTypeDist(workflows: WorkflowListItem[]) {
