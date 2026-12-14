@@ -16,7 +16,7 @@ import {
 } from '@radix-ui/themes';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { MagnifyingGlassIcon, ReloadIcon } from '@radix-ui/react-icons';
-import { useWorkflowList, useNamespaceList, resolveNamespace, type WorkflowListItem } from '../../../hooks/use-orcher-api';
+import { useWorkflowPage, useNamespaceList, resolveNamespace, type WorkflowListItem } from '../../../hooks/use-orcher-api';
 import { useGlobalNamespace } from '../../../contexts/namespace-context';
 import { SearchableSelect } from '../../../components/searchable-select';
 
@@ -50,8 +50,9 @@ interface WorkflowsTableProps {
 import { getPageSize } from '../../../hooks/use-settings';
 import { useDrawer } from '../../../contexts/drawer-context';
 import { TableSkeleton } from '../../../components/loading-skeleton';
-import { PartialListNotice } from '@/components/partial-list-notice';
 const PAGE_SIZE = getPageSize();
+/** How long typing must pause before the search is sent */
+const SEARCH_DELAY_MS = 300;
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All Status' },
@@ -342,29 +343,28 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
   const [namespaceFilter, setNamespaceFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const { activeDrawerId } = useDrawer();
   const { namespaces } = useNamespaceList();
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, total, loading, error, failure, refresh } = useWorkflowList(
-    resolveNamespace(namespaceFilter, globalNamespace),
-  );
 
-  const filtered = workflows.filter((wf) => {
-    if (statusFilter !== 'all' && wf.status !== statusFilter) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      return (
-        wf.workflowType.toLowerCase().includes(q) ||
-        wf.workflowId.toLowerCase().includes(q) ||
-        wf.executionId.toLowerCase().includes(q)
-      );
-    }
-    return true;
+  // Ask the engine once typing pauses, not on every key
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  const { workflows: paged, total, loading, error, failure, refresh } = useWorkflowPage({
+    namespace: resolveNamespace(namespaceFilter, globalNamespace),
+    status: statusFilter === 'all' ? undefined : statusFilter,
+    search: query || undefined,
+    page,
+    pageSize: PAGE_SIZE,
   });
+  const filtering = statusFilter !== 'all' || query !== '';
 
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
-  const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const totalPages = Math.ceil(total / PAGE_SIZE);
 
   // Reset to first page when filters change
   const handleNamespaceChange = (value: string) => { setNamespaceFilter(value); setPage(0); };
@@ -427,12 +427,10 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
         </Button>
       </Flex>
 
-      <PartialListNotice shown={workflows.length} total={total} />
-
       {/* Content */}
-      {loading ? (
+      {loading && paged.length === 0 ? (
         <TableSkeleton rows={8} columns={6} />
-      ) : failure && workflows.length === 0 ? (
+      ) : failure && paged.length === 0 ? (
         <ViewError error={failure} onRetry={refresh} />
       ) : (
         <ScrollArea style={{ flex: 1 }}>
@@ -454,7 +452,7 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
                   <Table.Cell colSpan={6}>
                     <Flex justify="center" p="4">
                       <Text color="gray" size="2">
-                        {workflows.length === 0
+                        {!filtering
                           ? 'No workflows found. Start a workflow to see it here.'
                           : 'No workflows match the current filters.'}
                       </Text>
@@ -522,9 +520,9 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
             style={{ borderTop: '1px solid var(--gray-6)' }}
           >
             <Text size="1" color="gray">
-              {filtered.length === 0
+              {total === 0
                 ? '0 workflows'
-                : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, filtered.length)} of ${filtered.length} workflows`}
+                : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, total)} of ${total.toLocaleString()} workflows`}
             </Text>
             <Flex gap="2" align="center">
               <Button
