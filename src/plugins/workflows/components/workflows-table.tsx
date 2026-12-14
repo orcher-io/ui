@@ -50,6 +50,7 @@ interface WorkflowsTableProps {
 import { getPageSize } from '../../../hooks/use-settings';
 import { useDrawer } from '../../../contexts/drawer-context';
 import { TableSkeleton } from '../../../components/loading-skeleton';
+import { PartialListNotice } from '@/components/partial-list-notice';
 const PAGE_SIZE = getPageSize();
 
 const STATUS_OPTIONS = [
@@ -345,7 +346,7 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
   const { activeDrawerId } = useDrawer();
   const { namespaces } = useNamespaceList();
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error, failure, refresh } = useWorkflowList(
+  const { workflows, total, loading, error, failure, refresh } = useWorkflowList(
     resolveNamespace(namespaceFilter, globalNamespace),
   );
 
@@ -425,6 +426,8 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
           <ReloadIcon />
         </Button>
       </Flex>
+
+      <PartialListNotice shown={workflows.length} total={total} />
 
       {/* Content */}
       {loading ? (

@@ -31,6 +31,7 @@ import { useGlobalNamespace } from "../../../contexts/namespace-context";
 import { resolveNamespace } from "../../../hooks/use-orcher-api";
 import { journaledTaskResult, stepResult } from "./task-result";
 import { PayloadValue, hasPayload, type ShownPayload } from "../../../components/payload-value";
+import { PartialListNotice } from "@/components/partial-list-notice";
 
 // ============================================================================
 // Types & Constants
@@ -810,7 +811,7 @@ export function WorkflowTimelines({
   const [viewMode, setViewMode] = useState<ViewMode>("hour");
   const [anchorDate, setAnchorDate] = useState<Date | null>(null);
   const { globalNamespace } = useGlobalNamespace();
-  const { workflows, loading, error, failure, refresh } = useWorkflowList(
+  const { workflows, total, loading, error, failure, refresh } = useWorkflowList(
     resolveNamespace(namespace, globalNamespace),
   );
 
@@ -915,6 +916,8 @@ export function WorkflowTimelines({
           <ReloadIcon />
         </Button>
       </Flex>
+
+      <PartialListNotice shown={workflows.length} total={total} />
 
       {/* Navigation */}
       <Flex
