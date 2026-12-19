@@ -4,6 +4,7 @@ export { ExecutionsTable } from './plugins/executions';
 export { SchedulesTable, ScheduleDetail } from './plugins/schedules';
 export { WorkersTable, WorkerDetail } from './plugins/workers';
 export { BatchOperationsTable } from './plugins/batch';
+export { ReleasesPage } from './plugins/releases';
 export { WorkflowsOverview } from './plugins/overview';
 export { NamespacesTable } from './plugins/namespaces';
 export { OrcherSettingsEditor, SettingsMenu } from './plugins/settings';

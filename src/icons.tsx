@@ -15,6 +15,7 @@ import {
   Timer,
   FileText,
   Component,
+  Tag,
 } from 'lucide-react';
 
 /**
@@ -44,6 +45,8 @@ export function orcherIconResolver(iconId: string, size = 14): React.ReactElemen
       return <Server {...props} />;
     case 'batch':
       return <SquareStack {...props} />;
+    case 'releases':
+      return <Tag {...props} />;
     case 'workflow-detail':
       return <Component {...props} />;
     case 'rocket':
