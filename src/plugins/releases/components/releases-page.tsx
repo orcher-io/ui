@@ -237,7 +237,7 @@ function Runs({ check }: { check: ReleaseCheckReport }) {
             const verdict = verdictOf(run);
             const detail =
               verdict === 'diverged'
-                ? run.detail?.description || run.detail?.kind
+                ? [run.detail?.kind, run.detail?.stepId].filter(Boolean).join(' at ') || run.detail?.description
                 : verdict === 'failed'
                   ? run.detail?.message
                   : run.oldBranchPatches.length > 0
