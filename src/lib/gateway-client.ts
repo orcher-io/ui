@@ -503,3 +503,120 @@ export async function getSystemInfo(): Promise<SystemInfo> {
 export async function listWorkers(limit = 100, offset = 0): Promise<{ workers: WorkerInfo[]; total: number }> {
   return gatewayFetch(`/workers?limit=${limit}&offset=${offset}`);
 }
+
+// ── Releases ─────────────────────────────────────────────────────────────────
+
+/** The release new runs on a task queue bind to */
+export interface CurrentRelease {
+  taskQueue: string;
+  namespace: string;
+  /** `null`: no policy, any release may take new work */
+  currentVersionId: string | null;
+}
+
+/** A release with runs bound to it still open */
+export interface WaitingRelease {
+  versionId: string;
+  waiting: number;
+}
+
+/** Where and why a run's history and a release's code disagree */
+export interface ReleaseDivergence {
+  kind: string;
+  stepId: string;
+  entryId: number;
+  description: string;
+  expected: string;
+  actual: string;
+}
+
+/** One run a release check covers */
+export interface ReleaseCheckRun {
+  executionId: string;
+  workflowId: string;
+  workflowType: string;
+  boundVersionId: string | null;
+  /** `replays`, `diverged`, `failed`, `ended`, or `null` while not judged */
+  verdict: string | null;
+  oldBranchPatches: string[];
+  /** For diverged: the divergence. For failed: `{ message }`. */
+  detail: (Partial<ReleaseDivergence> & { message?: string }) | null;
+  checkedEntryId: number | null;
+  judgedAt: string | null;
+}
+
+/** What a release check found */
+export interface ReleaseCheckReport {
+  checkId: string;
+  taskQueue: string;
+  namespace: string;
+  versionId: string;
+  createdAt: string;
+  /** Every run is judged */
+  complete: boolean;
+  /** Complete, and no run diverged or failed */
+  safe: boolean;
+  counts: { replays: number; diverged: number; failed: number; ended: number; pending: number };
+  divergences: {
+    workflowType: string;
+    divergence: ReleaseDivergence;
+    runs: number;
+    exampleExecutionIds: string[];
+  }[];
+  oldBranches: { patchId: string; runs: number }[];
+  runs: ReleaseCheckRun[];
+}
+
+function queuePath(taskQueue: string, rest: string, namespace: string): string {
+  const params = new URLSearchParams({ namespace });
+  return `/task-queues/${encodeURIComponent(taskQueue)}${rest}?${params}`;
+}
+
+export async function getCurrentRelease(taskQueue: string, namespace: string): Promise<CurrentRelease> {
+  return gatewayFetch(queuePath(taskQueue, '/current-release', namespace));
+}
+
+export async function setCurrentRelease(
+  taskQueue: string,
+  namespace: string,
+  versionId: string | null,
+): Promise<CurrentRelease> {
+  return gatewayFetch(queuePath(taskQueue, '/current-release', namespace), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ versionId }),
+  });
+}
+
+export async function listWaitingReleases(
+  taskQueue: string,
+  namespace: string,
+): Promise<{ releases: WaitingRelease[] }> {
+  return gatewayFetch(queuePath(taskQueue, '/releases', namespace));
+}
+
+export async function startReleaseCheck(
+  taskQueue: string,
+  namespace: string,
+  versionId: string,
+  sample?: number,
+): Promise<{ checkId: string; runs: number }> {
+  return gatewayFetch(
+    queuePath(taskQueue, `/releases/${encodeURIComponent(versionId)}/checks`, namespace),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sample ? { sample } : {}),
+    },
+  );
+}
+
+export async function getReleaseCheck(
+  taskQueue: string,
+  namespace: string,
+  versionId: string,
+): Promise<ReleaseCheckReport> {
+  return gatewayFetch(
+    queuePath(taskQueue, `/releases/${encodeURIComponent(versionId)}/check`, namespace),
+  );
+}

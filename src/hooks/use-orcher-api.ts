@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-transport';
 import { apiError, isUnreachable, toApiError, type ApiError } from '@/lib/api-error';
 import { useRefreshOnReconnect } from '@/lib/engine-connection';
+import type { ReleaseCheckReport as Report, WaitingRelease as Waiting } from '@/lib/gateway-client';
 
 // ============================================================================
 // Types
@@ -601,4 +602,137 @@ export async function apiCancelWorkflow(
     throw await apiError(res);
   }
   return res.json();
+}
+
+// ============================================================================
+// Release Hooks
+// ============================================================================
+
+export type {
+  CurrentRelease,
+  ReleaseCheckReport,
+  ReleaseCheckRun,
+  ReleaseDivergence,
+  WaitingRelease,
+} from '@/lib/gateway-client';
+
+/** How often an unfinished check is read again */
+const CHECK_POLL_MS = 3000;
+
+function queueApiPath(taskQueue: string, rest: string, namespace: string): string {
+  return `/api/task-queues/${encodeURIComponent(taskQueue)}${rest}?${new URLSearchParams({ namespace })}`;
+}
+
+/**
+ * A task queue's releases: the current one, the ones runs are still bound to,
+ * and, for `versionId`, its latest check, read again while it runs.
+ */
+export function useQueueReleases(taskQueue: string, namespace: string, versionId: string) {
+  const [current, setCurrent] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<Waiting[]>([]);
+  const [check, setCheck] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const readCheck = useCallback(async (): Promise<Report | null> => {
+    if (!taskQueue || !versionId) return null;
+    const res = await apiFetch(
+      queueApiPath(taskQueue, `/releases/${encodeURIComponent(versionId)}/check`, namespace),
+    );
+    // Never checked on this queue
+    if (res.status === 404) return null;
+    if (!res.ok) throw await apiError(res);
+    return res.json();
+  }, [taskQueue, namespace, versionId]);
+
+  const refresh = useCallback(async () => {
+    if (!taskQueue) {
+      setCurrent(null);
+      setWaiting([]);
+      setCheck(null);
+      return;
+    }
+    setLoading(true);
+    setFailure(null);
+    try {
+      const [currentRes, waitingRes, latest] = await Promise.all([
+        apiFetch(queueApiPath(taskQueue, '/current-release', namespace)),
+        apiFetch(queueApiPath(taskQueue, '/releases', namespace)),
+        readCheck(),
+      ]);
+      if (!currentRes.ok) throw await apiError(currentRes);
+      if (!waitingRes.ok) throw await apiError(waitingRes);
+      setCurrent((await currentRes.json()).currentVersionId ?? null);
+      setWaiting((await waitingRes.json()).releases ?? []);
+      setCheck(latest);
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      if (!isUnreachable(f)) setCheck(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [taskQueue, namespace, readCheck]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  // While a check runs, read its verdicts again until every run is judged
+  useEffect(() => {
+    if (!check || check.complete) return;
+    const timer = setTimeout(() => {
+      readCheck().then(setCheck).catch((err) => setFailure(toApiError(err)));
+    }, CHECK_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [check, readCheck]);
+
+  const startCheck = useCallback(async (sample?: number) => {
+    const res = await apiFetch(
+      queueApiPath(taskQueue, `/releases/${encodeURIComponent(versionId)}/checks`, namespace),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sample ? { sample } : {}),
+      },
+    );
+    if (!res.ok) throw await apiError(res);
+    setCheck(await readCheck());
+  }, [taskQueue, namespace, versionId, readCheck]);
+
+  /** Make `versionId` (or none, with `null`) the release new runs bind to */
+  const setCurrentRelease = useCallback(async (version: string | null) => {
+    const res = await apiFetch(queueApiPath(taskQueue, '/current-release', namespace), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ versionId: version }),
+    });
+    if (!res.ok) throw await apiError(res);
+    setCurrent((await res.json()).currentVersionId ?? null);
+  }, [taskQueue, namespace]);
+
+  return {
+    current,
+    waiting,
+    check,
+    loading,
+    error: failure?.message ?? null,
+    failure,
+    refresh,
+    startCheck,
+    setCurrentRelease,
+  };
+}
+
+/** Why a release should not be promoted yet, from its latest check; empty when nothing stands in the way */
+export function promotionBlockers(versionId: string, check: Report | null): string[] {
+  if (!check) return [`${versionId} has not been checked on this queue.`];
+  const blockers: string[] = [];
+  if (!check.complete) blockers.push(`${check.counts.pending} run(s) are not judged yet.`);
+  if (check.counts.diverged > 0) {
+    blockers.push(`${check.counts.diverged} run(s) diverge on ${versionId}: they cannot move to it.`);
+  }
+  if (check.counts.failed > 0) {
+    blockers.push(`${check.counts.failed} run(s) could not be judged on ${versionId}.`);
+  }
+  return blockers;
 }

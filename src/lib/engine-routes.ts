@@ -19,8 +19,10 @@ import {
   deprecateNamespace,
   getExecutionJournal,
   getExecutionLogs,
+  getCurrentRelease,
   getExecutionStatus,
   getNamespace,
+  getReleaseCheck,
   getSchedule,
   getSystemInfo,
   listBatchOperations,
@@ -28,10 +30,13 @@ import {
   listNamespaces,
   listScheduleExecutions,
   listSchedules,
+  listWaitingReleases,
   listWorkers,
   pauseSchedule,
   resetExecution,
   resumeSchedule,
+  setCurrentRelease,
+  startReleaseCheck,
   terminateBatchOperation,
   updateNamespace,
 } from './gateway-client';
@@ -304,6 +309,42 @@ route('POST', '/api/batch-operations', (req) =>
 
 route('POST', '/api/batch-operations/:id/terminate', (_req, { id }) =>
   attempt('Failed to terminate batch operation', async () => json(await terminateBatchOperation(id))),
+);
+
+// ── Releases ─────────────────────────────────────────────────────────────────
+
+const namespaceOf = (url: URL) => url.searchParams.get('namespace') || 'default';
+
+route('GET', '/api/task-queues/:queue/current-release', (_req, { queue }, url) =>
+  attempt('Failed to read the current release', async () =>
+    json(await getCurrentRelease(queue, namespaceOf(url))),
+  ),
+);
+
+route('PUT', '/api/task-queues/:queue/current-release', (req, { queue }, url) =>
+  attempt('Failed to set the current release', async () => {
+    const body = await req.json().catch(() => ({}));
+    return json(await setCurrentRelease(queue, namespaceOf(url), body.versionId ?? null));
+  }),
+);
+
+route('GET', '/api/task-queues/:queue/releases', (_req, { queue }, url) =>
+  attempt('Failed to list releases', async () =>
+    json(await listWaitingReleases(queue, namespaceOf(url))),
+  ),
+);
+
+route('POST', '/api/task-queues/:queue/releases/:version/checks', (req, { queue, version }, url) =>
+  attempt('Failed to start a release check', async () => {
+    const body = await req.json().catch(() => ({}));
+    return json(await startReleaseCheck(queue, namespaceOf(url), version, body.sample));
+  }),
+);
+
+route('GET', '/api/task-queues/:queue/releases/:version/check', (_req, { queue, version }, url) =>
+  attempt('Failed to read the release check', async () =>
+    json(await getReleaseCheck(queue, namespaceOf(url), version)),
+  ),
 );
 
 // ── Dashboard ────────────────────────────────────────────────────────────────

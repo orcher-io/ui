@@ -46,6 +46,7 @@ import {
 import { ExecutionsTable } from '@/plugins/executions';
 import { SchedulesTable, ScheduleDetail } from '@/plugins/schedules';
 import { WorkersTable, WorkerDetail } from '@/plugins/workers';
+import { ReleasesPage } from '@/plugins/releases';
 import { BatchOperationsTable } from '@/plugins/batch';
 import { WorkflowsOverview } from '@/plugins/overview';
 import { NamespacesTable } from '@/plugins/namespaces';
@@ -217,6 +218,8 @@ function renderEditor(tab: TabState): ReactNode {
         return <SchedulesTableWrapper />;
       case 'orcher.workers-table':
         return <WorkersTableWrapper />;
+      case 'orcher.releases':
+        return <ReleasesPage />;
       case 'orcher.batch-operations':
         return <BatchOperationsTable />;
       case 'orcher.workflow-detail':
@@ -278,6 +281,17 @@ function OrcherCommandPalette() {
           }),
       },
       {
+        id: 'orcher.releases.open',
+        title: 'Orcher: Check and Promote Releases',
+        onSelect: () =>
+          openTab({
+            title: 'Releases',
+            editorId: 'orcher.releases',
+            uri: 'orcher://releases',
+            icon: 'releases',
+          }),
+      },
+      {
         id: 'orcher.welcome',
         title: 'Orcher: Welcome',
         onSelect: () =>
@@ -321,6 +335,7 @@ const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: str
   namespaces: { title: 'Namespaces', editorId: 'orcher.namespaces-table', icon: 'namespaces' },
   schedules: { title: 'Schedules', editorId: 'orcher.schedules-table', icon: 'schedules' },
   workers: { title: 'Workers', editorId: 'orcher.workers-table', icon: 'workers' },
+  releases: { title: 'Releases', editorId: 'orcher.releases', icon: 'releases' },
   'batch-operations': { title: 'Batch Operations', editorId: 'orcher.batch-operations', icon: 'batch' },
   journal: { title: 'Journal', editorId: 'orcher.journal-viewer', icon: 'journal' },
   settings: { title: 'Settings', editorId: 'settings', icon: 'settings' },
@@ -679,6 +694,20 @@ function OrcherShell() {
             editorId: 'orcher.workers-table',
             uri: 'orcher://workers',
             icon: 'workers',
+          });
+        },
+      },
+      {
+        id: 'releases',
+        icon: orcherActivityIcon('releases'),
+        label: 'Releases',
+        onClick: () => {
+          setSidebarActive(null);
+          openTab({
+            title: 'Releases',
+            editorId: 'orcher.releases',
+            uri: 'orcher://releases',
+            icon: 'releases',
           });
         },
       },
