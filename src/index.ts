@@ -20,7 +20,7 @@ export { DrawerContext, useDrawer } from './contexts/drawer-context';
 export type { DrawerContextValue } from './contexts/drawer-context';
 
 // Hooks
-export { useWorkflowList, useWorkflowStatus, useJournal, useLogs, useScheduleList, useScheduleExecutions, useWorkerList, useNamespaceList, useBatchOperations, resolveNamespace } from './hooks/use-orcher-api';
+export { useWorkflowList, useWorkflowPage, useWorkflowStatus, useJournal, useLogs, useScheduleList, useScheduleExecutions, useWorkerList, useNamespaceList, useBatchOperations, resolveNamespace } from './hooks/use-orcher-api';
 export type { WorkflowListItem, ScheduleItem, WorkerItem, NamespaceItem, BatchOperationItem } from './hooks/use-orcher-api';
 export { getSetting, getGatewayUrl, getPageSize, getRequestTimeout, getRefreshInterval } from './hooks/use-settings';
 

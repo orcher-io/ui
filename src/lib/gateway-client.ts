@@ -198,6 +198,8 @@ export async function listExecutions(options: {
   workflowName?: string;
   status?: string;
   namespace?: string;
+  /** Part of a workflow name, workflow id or execution id (engine 0.7.10 and later) */
+  search?: string;
   limit?: number;
   offset?: number;
 } = {}): Promise<{ executions: ExecutionSummary[]; total: number }> {
@@ -205,6 +207,7 @@ export async function listExecutions(options: {
   if (options.workflowName) params.set('workflowName', options.workflowName);
   if (options.status) params.set('status', options.status);
   if (options.namespace) params.set('namespace', options.namespace);
+  if (options.search) params.set('search', options.search);
   if (options.limit) params.set('limit', String(options.limit));
   if (options.offset) params.set('offset', String(options.offset));
 

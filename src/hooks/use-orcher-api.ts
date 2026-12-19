@@ -113,6 +113,65 @@ export function useWorkflowList(namespace?: string) {
   return { workflows, total, loading, error: failure?.message ?? null, failure, refresh };
 }
 
+export interface WorkflowPageQuery {
+  namespace?: string;
+  /** A status as the dashboard spells it, or undefined for all */
+  status?: string;
+  /** Part of a workflow type, workflow id or execution id */
+  search?: string;
+  /** 0-based */
+  page: number;
+  pageSize: number;
+}
+
+/**
+ * One page of workflow runs, newest first, filtered and searched by the
+ * engine. `total` is how many runs match, across all pages.
+ */
+export function useWorkflowPage({ namespace, status, search, page, pageSize }: WorkflowPageQuery) {
+  const [workflows, setWorkflows] = useState<WorkflowListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setFailure(null);
+    try {
+      const params = new URLSearchParams({
+        limit: String(pageSize),
+        offset: String(page * pageSize),
+      });
+      if (namespace) params.set('namespace', namespace);
+      if (status) params.set('status', status);
+      if (search) params.set('search', search);
+      const res = await apiFetch(`/api/workflows?${params}`);
+      if (!res.ok) {
+        throw await apiError(res);
+      }
+      const data = await res.json();
+      const list: WorkflowListItem[] = data.workflows ?? [];
+      setWorkflows(list);
+      setTotal(Math.max(Number(data.totalCount) || 0, page * pageSize + list.length));
+    } catch (err) {
+      const f = toApiError(err);
+      setFailure(f);
+      // Keep what is on screen while the engine is away; anything else, it no longer stands
+      if (!isUnreachable(f)) {
+        setWorkflows([]);
+        setTotal(0);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [namespace, status, search, page, pageSize]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { workflows, total, loading, error: failure?.message ?? null, failure, refresh };
+}
+
 export function useWorkflowStatus(workflowId: string) {
   const [status, setStatus] = useState<WorkflowStatus | null>(null);
   const [loading, setLoading] = useState(true);
