@@ -21,15 +21,17 @@ if (!fs.existsSync(recording)) {
   process.exit(1);
 }
 
+// A build dir of its own: a dev server running alongside writes to .next. With
+// it, Next writes the static export there too, in place of out/.
+const built = path.join(root, '.next-preview');
 execFileSync('pnpm', ['exec', 'next', 'build'], {
   cwd: root,
   stdio: 'inherit',
-  // A build dir of its own: a dev server running alongside writes to .next
   env: { ...process.env, NEXT_PUBLIC_ORCHER_PREVIEW: 'recorded', NEXT_DIST_DIR: '.next-preview' },
 });
 
 fs.rmSync(site, { recursive: true, force: true });
-fs.cpSync(path.join(root, 'out'), site, { recursive: true });
+fs.cpSync(built, site, { recursive: true });
 fs.renameSync(path.join(site, '_next'), path.join(site, 'assets'));
 // The single page needs neither the not-found page nor the payloads Next
 // fetches when it moves between pages.
