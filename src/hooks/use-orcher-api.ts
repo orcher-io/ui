@@ -268,6 +268,29 @@ export function useTaskQueue(name: string, namespace: string, active: boolean) {
   return { queue, refresh };
 }
 
+/** How many runs there are, in all and per status, counted by the engine over every run */
+export function useWorkflowCounts(namespace?: string) {
+  const [counts, setCounts] = useState<{ total: number; byStatus: Record<string, number> } | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const query = namespace ? `?${new URLSearchParams({ namespace })}` : '';
+      const res = await apiFetch(`/api/workflows/counts${query}`);
+      if (!res.ok) throw await apiError(res);
+      setCounts(await res.json());
+      setFailure(null);
+    } catch (err) {
+      setFailure(toApiError(err));
+    }
+  }, [namespace]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { counts, failure, refresh };
+}
+
 export function useJournal(workflowId: string, executionId: string) {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [loading, setLoading] = useState(true);

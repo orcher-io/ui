@@ -154,7 +154,7 @@ import { DrawerContext, useDrawer } from '@/contexts/drawer-context';
 import { orcherIconResolver, orcherActivityIcon } from '@/icons';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { EngineSignInGate } from '@/components/engine-sign-in';
-import { setApiTransport, engineTransport } from '@/lib/api-transport';
+import { apiFetch, setApiTransport, engineTransport } from '@/lib/api-transport';
 import { configureEngine } from '@/lib/gateway-client';
 import { recordedEngine } from '@/lib/recorded-engine';
 import { notifySignInRequired, signOut, storedApiKey } from '@/lib/engine-auth';
@@ -346,6 +346,16 @@ const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: str
   settings: { title: 'Settings', editorId: 'settings', icon: 'settings' },
 };
 
+/** Whether the engine holds any run; an engine that doesn't answer counts as empty */
+async function engineHasRuns(): Promise<boolean> {
+  try {
+    const res = await apiFetch('/api/workflows/counts');
+    return res.ok && ((await res.json()).total ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The tab a browser path names: the reverse of useTabUrlSync, so that a link
  * to `/orcher/executions`, or a reload there, opens that page.
@@ -513,17 +523,16 @@ function OrcherShell() {
   useEffect(() => {
     if (welcomeCheckedRef.current) return;
     welcomeCheckedRef.current = true;
-    if (shouldShowWelcome()) {
-      markWelcomeSeen();
-      openTab({
-        title: 'Welcome',
-        editorId: 'orcher.welcome',
-        uri: 'orcher://welcome',
-        icon: 'rocket',
-      });
-    }
-    const linked = tabForPath(initialPathRef.current);
-    if (linked) openTab(linked);
+    (async () => {
+      if (shouldShowWelcome()) {
+        markWelcomeSeen();
+        // An engine with runs opens on the overview; the setup guide is for an empty one
+        const start = (await engineHasRuns()) ? 'workflows/overview' : 'welcome';
+        openTab({ ...LINKABLE_TABS[start], uri: `orcher://${start}` });
+      }
+      const linked = tabForPath(initialPathRef.current);
+      if (linked) openTab(linked);
+    })();
   }, [openTab]);
   const drawerStackRef = useRef<DrawerState[]>([]);
   const [drawerState, setDrawerState] = useState<DrawerState>({ type: null, id: null, title: '' });

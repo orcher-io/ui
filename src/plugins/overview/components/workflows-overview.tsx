@@ -10,15 +10,33 @@ import {
   PointElement,
   LineElement,
   BarElement,
-  ArcElement,
   Filler,
   Tooltip,
   Legend,
 } from 'chart.js';
-import { Line, Doughnut, Bar } from 'react-chartjs-2';
-import { useWorkflowList, resolveNamespace, type WorkflowListItem } from '../../../hooks/use-orcher-api';
+import type { Plugin, ScriptableContext } from 'chart.js';
+import { Line, Bar } from 'react-chartjs-2';
+import {
+  useWorkflowList,
+  useWorkflowCounts,
+  useWorkflowPage,
+  resolveNamespace,
+  type WorkflowListItem,
+} from '../../../hooks/use-orcher-api';
 import { useGlobalNamespace } from '../../../contexts/namespace-context';
 import { PartialListNotice } from '@/components/partial-list-notice';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Layers,
+  ListChecks,
+  LoaderCircle,
+  TrendingUp,
+  Timer,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 
 // Register Chart.js components
 ChartJS.register(
@@ -27,7 +45,6 @@ ChartJS.register(
   PointElement,
   LineElement,
   BarElement,
-  ArcElement,
   Filler,
   Tooltip,
   Legend,
@@ -66,36 +83,79 @@ function fmt(v: string | number): string {
   return v;
 }
 
+/** The look every panel on the page shares: raised a little off the page */
+const PANEL: React.CSSProperties = {
+  background: 'var(--color-panel-solid)',
+  border: 'none',
+  boxShadow: '0 1px 2px var(--gray-a3), 0 4px 12px var(--gray-a2)',
+};
+
+/** A small rounded tile holding an icon, tinted in a Radix colour */
+function IconTile({ icon: Icon, color, size = 28 }: { icon: LucideIcon; color: string; size?: number }) {
+  return (
+    <Flex
+      align="center"
+      justify="center"
+      aria-hidden
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        // Square is Orcher's shape for containers; small accents such as
+        // icon tiles and bars are rounded
+        borderRadius: 8,
+        background: `var(--${color}-a3)`,
+        color: `var(--${color}-11)`,
+      }}
+    >
+      <Icon size={Math.round(size * 0.57)} strokeWidth={2} />
+    </Flex>
+  );
+}
+
 function StatCard({
   label,
   value,
   subtitle,
+  icon,
+  color,
 }: {
   label: string;
   value: string | number;
   subtitle?: string;
+  icon: LucideIcon;
+  color: string;
 }) {
   return (
-    <Card
-      style={{
-        flex: 1,
-        minWidth: 120,
-        background: 'var(--gray-2)',
-        border: 'none',
-        boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)',
-        padding: '8px 12px',
-      }}
-    >
-      <Flex direction="column" gap="0">
-        <Text style={{ fontSize: 10, color: 'var(--gray-9)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          {label}
-        </Text>
-        <Text size="5" weight="bold" style={{ lineHeight: 1.2, color: 'var(--gray-12)' }}>
-          {fmt(value)}
-        </Text>
-        {subtitle && <Text style={{ fontSize: 10, color: 'var(--gray-8)', marginTop: 1 }}>{subtitle}</Text>}
+    <Card style={{ ...PANEL, flex: 1, minWidth: 150, padding: '14px 16px' }}>
+      <Flex align="start" justify="between" gap="3">
+        <Flex direction="column" gap="1">
+          <Text size="1" style={{ color: 'var(--gray-11)' }}>
+            {label}
+          </Text>
+          <Text weight="bold" style={{ fontSize: 22, lineHeight: 1.15, color: 'var(--gray-12)', fontVariantNumeric: 'tabular-nums' }}>
+            {fmt(value)}
+          </Text>
+          {subtitle && <Text size="1" style={{ color: 'var(--gray-10)' }}>{subtitle}</Text>}
+        </Flex>
+        <IconTile icon={icon} color={color} />
       </Flex>
     </Card>
+  );
+}
+
+/** A panel's title row: an icon, the title, and anything to its right */
+function PanelHeader({ icon, color, title, children }: { icon: LucideIcon; color: string; title: string; children?: React.ReactNode }) {
+  return (
+    <Flex align="center" justify="between" gap="3" mb="3">
+      <Flex align="center" gap="2">
+        <IconTile icon={icon} color={color} size={24} />
+        <Text size="2" weight="medium">
+          {title}
+        </Text>
+      </Flex>
+      {children}
+    </Flex>
   );
 }
 
@@ -103,15 +163,19 @@ function StatCard({
 // DATA HELPERS
 // ============================================================================
 
-function computeStats(workflows: WorkflowListItem[]) {
-  const total = workflows.length;
-  const running = workflows.filter((w) => w.status === 'running' || w.status === 'pending').length;
-  const completed = workflows.filter((w) => w.status === 'completed').length;
-  const failed = workflows.filter((w) => w.status === 'failed').length;
+/** The headline numbers, from the engine's counts over every run */
+function computeStats(byStatus: Record<string, number>, total: number) {
+  const running = (byStatus.running ?? 0) + (byStatus.pending ?? 0);
+  const completed = byStatus.completed ?? 0;
+  const failed = byStatus.failed ?? 0;
   const successRate = completed + failed > 0 ? Math.round((completed / (completed + failed)) * 100) : 0;
+  return { total, running, completed, failed, successRate };
+}
+
+/** The mean duration of the runs loaded, which may be only the latest ones */
+function averageDuration(workflows: WorkflowListItem[]) {
   const durations = workflows.filter((w) => w.durationMs && w.durationMs > 0).map((w) => w.durationMs!);
-  const avgDuration = durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : 0;
-  return { total, running, completed, failed, successRate, avgDuration };
+  return durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : 0;
 }
 
 function formatDuration(ms: number): string {
@@ -121,13 +185,74 @@ function formatDuration(ms: number): string {
   return `${(ms / 3_600_000).toFixed(1)}h`;
 }
 
-function computeStatusDistribution(workflows: WorkflowListItem[]) {
-  const counts: Record<string, number> = {};
-  for (const w of workflows) {
-    const s = w.status === 'cancelled' ? 'canceled' : w.status;
-    counts[s] = (counts[s] ?? 0) + 1;
-  }
-  return counts;
+/** Each status the dashboard shows, in this order, with its badge colour */
+const STATUSES: { name: string; color: string }[] = [
+  { name: 'running', color: 'blue' },
+  { name: 'waiting', color: 'blue' },
+  { name: 'pending', color: 'gray' },
+  { name: 'queued', color: 'gray' },
+  { name: 'retrying', color: 'orange' },
+  { name: 'completed', color: 'green' },
+  { name: 'failed', color: 'red' },
+  { name: 'timed_out', color: 'red' },
+  { name: 'canceled', color: 'orange' },
+  { name: 'terminated', color: 'orange' },
+  { name: 'reset', color: 'gray' },
+  { name: 'restarted_fresh', color: 'gray' },
+];
+
+/** Status rows with at least one run, in STATUSES order, any other status after them */
+function statusRows(byStatus: Record<string, number>) {
+  const known = STATUSES.filter((s) => (byStatus[s.name] ?? 0) > 0).map((s) => ({ ...s, count: byStatus[s.name] }));
+  const other = Object.entries(byStatus)
+    .filter(([name, n]) => n > 0 && !STATUSES.some((s) => s.name === name))
+    .map(([name, count]) => ({ name, color: 'gray', count }));
+  return [...known, ...other];
+}
+
+/** A Radix colour step as the page's theme defines it, for the canvas, which can't read CSS variables */
+function themeColor(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback;
+  const root = document.querySelector('.radix-themes') ?? document.documentElement;
+  return getComputedStyle(root).getPropertyValue(name).trim() || fallback;
+}
+
+/**
+ * A vertical line through the hovered point, as stock charts draw, so the
+ * reader can follow a moment across both lines. Drawn under the lines.
+ */
+function crosshair(color: string): Plugin<'line'> {
+  return {
+    id: 'crosshair',
+    beforeDatasetsDraw(chart) {
+      const active = chart.tooltip?.getActiveElements() ?? [];
+      if (active.length === 0) return;
+      const x = active[0].element.x;
+      const { top, bottom } = chart.chartArea;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([3, 3]);
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
+}
+
+/** A fill that fades from `color` at the top of the plot to nothing at its base */
+function fadeFill(color: string) {
+  return ({ chart }: ScriptableContext<'line'>) => {
+    const area = chart.chartArea;
+    if (!area) return 'transparent';
+    const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    return gradient;
+  };
 }
 
 const MINUTE = 60_000;
@@ -192,13 +317,6 @@ function computeWorkflowTypeDist(workflows: WorkflowListItem[]) {
     .slice(0, 20);
 }
 
-function getRecentFailures(workflows: WorkflowListItem[]) {
-  return workflows
-    .filter((w) => w.status === 'failed')
-    .sort((a, b) => (new Date(b.startedAt ?? 0).getTime()) - (new Date(a.startedAt ?? 0).getTime()))
-    .slice(0, 5);
-}
-
 function timeAgo(dateStr?: string): string {
   if (!dateStr) return '\u2014';
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -218,11 +336,23 @@ export function WorkflowsOverview() {
     resolveNamespace('all', globalNamespace),
   );
 
-  const stats = useMemo(() => computeStats(workflows), [workflows]);
-  const statusDist = useMemo(() => computeStatusDistribution(workflows), [workflows]);
+  const namespace = resolveNamespace('all', globalNamespace);
+  // Counts and the latest failures come from the engine, over every run; the
+  // charts below them from the runs loaded, which may be only the latest
+  const { counts, refresh: refreshCounts } = useWorkflowCounts(namespace);
+  const { workflows: recentFailures, refresh: refreshFailures } = useWorkflowPage({
+    namespace,
+    status: 'failed',
+    page: 0,
+    pageSize: 5,
+  });
+
+  const byStatus = useMemo(() => counts?.byStatus ?? {}, [counts]);
+  const stats = useMemo(() => computeStats(byStatus, counts?.total ?? total), [byStatus, counts, total]);
+  const avgDuration = useMemo(() => averageDuration(workflows), [workflows]);
+  const statuses = useMemo(() => statusRows(byStatus), [byStatus]);
   const timeline = useMemo(() => computeTimelineData(workflows), [workflows]);
   const typeDist = useMemo(() => computeWorkflowTypeDist(workflows), [workflows]);
-  const recentFailures = useMemo(() => getRecentFailures(workflows), [workflows]);
 
   if (loading) {
     return (
@@ -232,42 +362,52 @@ export function WorkflowsOverview() {
     );
   }
 
-  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={refresh} />;
+  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={() => { refresh(); refreshCounts(); refreshFailures(); }} />;
 
   // ---- Chart.js data objects ----
 
+  const green = themeColor('--green-9', '#30a46c');
+  const red = themeColor('--red-9', '#e5484d');
+  const muted = themeColor('--gray-10', '#8b8d98');
+  const grid = themeColor('--gray-a3', 'rgba(0, 0, 0, 0.06)');
+  const surface = themeColor('--color-panel-solid', '#ffffff');
+  const point = (color: string) => ({
+    pointRadius: 0,
+    pointHitRadius: 10,
+    pointHoverRadius: 5,
+    pointHoverBackgroundColor: color,
+    // A ring in the surface colour lifts the hovered point off the line
+    pointHoverBorderColor: surface,
+    pointHoverBorderWidth: 2,
+  });
   const lineData = {
     labels: timeline.labels,
     datasets: [
       {
         label: 'Completed',
         data: timeline.completed,
-        borderColor: '#60a5fa',
-        backgroundColor: 'rgba(96, 165, 250, 0.08)',
-        fill: true,
-        tension: 0.4,
-        borderWidth: 1.5,
-        pointRadius: 0,
-        pointHitRadius: 10,
-        pointHoverRadius: 3,
-        pointHoverBackgroundColor: '#60a5fa',
-        pointHoverBorderColor: '#18181b',
-        pointHoverBorderWidth: 2,
+        borderColor: green,
+        // The area under the line fades out, as on a stock chart
+        backgroundColor: fadeFill(themeColor('--green-a5', 'rgba(48, 164, 108, 0.3)')),
+        fill: 'origin' as const,
+        // Smooth like a stock chart. Monotone keeps the curve between each
+        // pair of points, so it never shows a value that was not there
+        // (such as a dip below zero).
+        cubicInterpolationMode: 'monotone' as const,
+        borderWidth: 2,
+        ...point(green),
       },
       {
         label: 'Failed',
         data: timeline.failed,
-        borderColor: '#71717a',
-        backgroundColor: 'rgba(113, 113, 122, 0.04)',
-        fill: true,
-        tension: 0.4,
-        borderWidth: 1,
-        pointRadius: 0,
-        pointHitRadius: 10,
-        pointHoverRadius: 3,
-        pointHoverBackgroundColor: '#71717a',
-        pointHoverBorderColor: '#18181b',
-        pointHoverBorderWidth: 2,
+        borderColor: red,
+        backgroundColor: fadeFill(themeColor('--red-a4', 'rgba(229, 72, 77, 0.2)')),
+        fill: 'origin' as const,
+        cubicInterpolationMode: 'monotone' as const,
+        borderWidth: 2,
+        // Dashed as well as red, so the two lines differ without colour
+        borderDash: [4, 3],
+        ...point(red),
       },
     ],
   };
@@ -280,52 +420,25 @@ export function WorkflowsOverview() {
       x: {
         grid: { display: false },
         border: { display: false },
-        ticks: { maxRotation: 0, color: '#3f3f46', font: { size: 10 }, maxTicksLimit: 8 },
+        ticks: { maxRotation: 0, color: muted, font: { size: 10 }, maxTicksLimit: 8 },
       },
       y: {
-        grid: { color: 'rgba(255,255,255,0.04)' },
+        // The scale on the right, as stock charts put it
+        position: 'right' as const,
+        grid: { color: grid },
         border: { display: false },
-        ticks: { color: '#3f3f46', font: { size: 10 }, precision: 0 },
+        ticks: { color: muted, font: { size: 10 }, precision: 0, maxTicksLimit: 5 },
         beginAtZero: true,
       },
     },
     plugins: {
       legend: { position: 'bottom' as const },
+      tooltip: { usePointStyle: true },
     },
   };
-
-  const statusLabels = Object.keys(statusDist).map((s) => s.charAt(0).toUpperCase() + s.slice(1));
-  const statusValues = Object.values(statusDist);
-  const statusColors = ['#e4e4e7', '#a1a1aa', '#71717a', '#52525b', '#3f3f46'];
-
-  const doughnutData = {
-    labels: statusLabels,
-    datasets: [
-      {
-        data: statusValues,
-        backgroundColor: statusColors.slice(0, statusLabels.length),
-        borderWidth: 0,
-        hoverBorderWidth: 2,
-        hoverBorderColor: '#fafafa',
-        hoverOffset: 4,
-      },
-    ],
-  };
-
-  const doughnutOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '65%',
-    interaction: {
-      mode: 'nearest' as const,
-      intersect: true,
-    },
-    plugins: {
-      legend: {
-        position: 'bottom' as const,
-      },
-    },
-  };
+  const lineCrosshair = crosshair(muted);
+  const windowCompleted = timeline.completed.reduce((a, b) => a + b, 0);
+  const windowFailed = timeline.failed.reduce((a, b) => a + b, 0);
 
   const typeLabels = typeDist.map(([name]) => name);
   const typeValues = typeDist.map(([, count]) => count);
@@ -336,11 +449,12 @@ export function WorkflowsOverview() {
       {
         label: 'Executions',
         data: typeValues,
-        backgroundColor: '#a1a1aa',
-        borderRadius: 0,
-        borderSkipped: false,
-        maxBarThickness: 24,
-        hoverBackgroundColor: '#d4d4d8',
+        backgroundColor: themeColor('--violet-9', '#6e56cf'),
+        // Rounded at the data end only, anchored square to the axis
+        borderRadius: 4,
+        borderSkipped: 'start' as const,
+        maxBarThickness: 18,
+        hoverBackgroundColor: themeColor('--violet-10', '#5b43bd'),
       },
     ],
   };
@@ -351,12 +465,15 @@ export function WorkflowsOverview() {
     indexAxis: 'y' as const,
     scales: {
       x: {
-        grid: { color: '#27272a' },
-        ticks: { precision: 0 },
+        grid: { color: grid },
+        border: { display: false },
+        ticks: { precision: 0, color: muted, font: { size: 10 } },
         beginAtZero: true,
       },
       y: {
         grid: { display: false },
+        border: { display: false },
+        ticks: { color: muted },
       },
     },
     plugins: {
@@ -370,43 +487,86 @@ export function WorkflowsOverview() {
       <Box p="4" style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
         <Flex align="center" justify="between" mb="4">
-          <Heading size="5">Workflow Overview <Text size="1" color="gray">(Chart.js)</Text></Heading>
-          <Badge variant="soft" color="gray">{stats.total} total</Badge>
+          <Flex direction="column" gap="1">
+            <Heading size="6">Workflow overview</Heading>
+            <Text size="2" color="gray">How your runs are doing, across every run the engine holds</Text>
+          </Flex>
+          <Badge variant="soft" color="gray" size="2">{stats.total.toLocaleString()} runs</Badge>
         </Flex>
 
         {/* KPI Cards */}
         <Flex gap="3" mb="5" wrap="wrap">
-          <StatCard label="Total" value={stats.total} />
-          <StatCard label="Running" value={stats.running} subtitle="Active now" />
-          <StatCard label="Completed" value={stats.completed} />
-          <StatCard label="Failed" value={stats.failed} />
-          <StatCard label="Success Rate" value={`${stats.successRate}%`} subtitle={`${stats.completed} of ${stats.completed + stats.failed}`} />
-          <StatCard label="Avg Duration" value={formatDuration(stats.avgDuration)} />
+          <StatCard label="Total" value={stats.total} icon={Activity} color="gray" />
+          <StatCard label="Running" value={stats.running} subtitle="Active now" icon={LoaderCircle} color="blue" />
+          <StatCard label="Completed" value={stats.completed} icon={CheckCircle2} color="green" />
+          <StatCard label="Failed" value={stats.failed} icon={XCircle} color="red" />
+          <StatCard
+            label="Success rate"
+            value={`${stats.successRate}%`}
+            subtitle={`${stats.completed} of ${stats.completed + stats.failed}`}
+            icon={TrendingUp}
+            color="teal"
+          />
+          <StatCard
+            icon={Timer}
+            color="amber"
+            label="Avg duration"
+            value={formatDuration(avgDuration)}
+            subtitle={workflows.length < stats.total ? `latest ${workflows.length.toLocaleString()} runs` : undefined}
+          />
         </Flex>
 
         {/* Charts Row */}
         <Flex gap="4" mb="5" wrap="wrap">
           {/* Executions Over Time */}
-          <Card style={{ flex: 2, minWidth: 400, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Text size="2" weight="medium" mb="3" style={{ display: 'block' }}>
-                Executions Over Time
-              </Text>
+          <Card style={{ ...PANEL, flex: 2, minWidth: 400 }}>
+            <Box p="4">
+              <PanelHeader icon={Activity} color="green" title="Executions over time">
+                {timeline.labels.length > 0 && (
+                  <Text size="1" color="gray">
+                    {windowCompleted} completed · {windowFailed} failed
+                  </Text>
+                )}
+              </PanelHeader>
               <Box style={{ height: 220, position: 'relative' }}>
-                <Line data={lineData} options={lineOptions} />
+                <Line data={lineData} options={lineOptions} plugins={[lineCrosshair]} />
               </Box>
             </Box>
           </Card>
 
-          {/* Status Distribution — Doughnut */}
-          <Card style={{ flex: 1, minWidth: 260, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Text size="2" weight="medium" mb="3" style={{ display: 'block' }}>
-                Status Distribution
-              </Text>
-              <Box style={{ height: 220, position: 'relative' }}>
-                <Doughnut data={doughnutData} options={doughnutOptions} />
-              </Box>
+          {/* Status Distribution: every run, counted by the engine */}
+          <Card style={{ ...PANEL, flex: 1, minWidth: 260 }}>
+            <Box p="4">
+              <PanelHeader icon={ListChecks} color="blue" title="Status distribution" />
+              <Flex direction="column" gap="2" role="list" aria-label="Runs by status">
+                {statuses.length === 0 ? (
+                  <Text size="2" color="gray">No runs yet</Text>
+                ) : (
+                  statuses.map((row) => (
+                    <Box key={row.name} role="listitem">
+                      <Flex justify="between" align="baseline">
+                        <Text size="2" style={{ color: 'var(--gray-12)' }}>
+                          {row.name.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}
+                        </Text>
+                        <Text size="2" style={{ color: 'var(--gray-11)', fontVariantNumeric: 'tabular-nums' }}>
+                          {row.count.toLocaleString()}
+                          <Text size="1" color="gray"> · {Math.round((row.count / Math.max(stats.total, 1)) * 100)}%</Text>
+                        </Text>
+                      </Flex>
+                      <Box style={{ height: 4, marginTop: 4, background: 'var(--gray-a3)', borderRadius: 2 }}>
+                        <Box
+                          style={{
+                            height: '100%',
+                            width: `${(row.count / Math.max(stats.total, 1)) * 100}%`,
+                            background: `var(--${row.color}-9)`,
+                            borderRadius: 2,
+                          }}
+                        />
+                      </Box>
+                    </Box>
+                  ))
+                )}
+              </Flex>
             </Box>
           </Card>
         </Flex>
@@ -414,12 +574,11 @@ export function WorkflowsOverview() {
         {/* Bottom Row */}
         <Flex gap="4" wrap="wrap">
           {/* Workflow Types — Horizontal Bar */}
-          <Card style={{ flex: 1, minWidth: 350, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Flex align="center" justify="between" mb="3">
-                <Text size="2" weight="medium">Workflow Types</Text>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 350 }}>
+            <Box p="4">
+              <PanelHeader icon={Layers} color="violet" title="Workflow types">
                 <Badge variant="soft" color="gray">{typeDist.length}</Badge>
-              </Flex>
+              </PanelHeader>
               <Box style={{ maxHeight: 280, overflowY: 'auto' }}>
                 <Box style={{ height: Math.max(120, typeDist.length * 28), position: 'relative' }}>
                   <Bar data={barData} options={barOptions} />
@@ -429,12 +588,11 @@ export function WorkflowsOverview() {
           </Card>
 
           {/* Recent Failures */}
-          <Card style={{ flex: 1, minWidth: 350, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Flex align="center" justify="between" mb="3">
-                <Text size="2" weight="medium">Recent Failures</Text>
-                <Badge variant="soft" color="gray">{stats.failed}</Badge>
-              </Flex>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 350 }}>
+            <Box p="4">
+              <PanelHeader icon={AlertTriangle} color="red" title="Recent failures">
+                <Badge variant="soft" color="red">{stats.failed}</Badge>
+              </PanelHeader>
               {recentFailures.length === 0 ? (
                 <Flex align="center" justify="center" py="6">
                   <Text size="2" color="gray">No recent failures</Text>
@@ -449,19 +607,19 @@ export function WorkflowsOverview() {
                       py="2"
                       px="2"
                       style={{
-                        borderRadius: 0,
-                        border: 'none',
-                        boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)',
-                        background: 'var(--gray-1)',
+                        background: 'var(--gray-a2)',
                       }}
                     >
+                      <Flex align="center" gap="3">
+                      <XCircle size={16} aria-hidden style={{ color: 'var(--red-11)', flexShrink: 0 }} />
                       <Flex direction="column" gap="1">
                         <Text size="2" weight="medium" style={{ color: 'var(--gray-12)' }}>
                           {wf.workflowType}
                         </Text>
                         <Text size="1" color="gray" style={{ fontFamily: 'monospace' }}>
-                          {wf.executionId.slice(0, 12)}...
+                          {wf.executionId.slice(0, 12)}…
                         </Text>
+                      </Flex>
                       </Flex>
                       <Text size="1" color="gray">{timeAgo(wf.startedAt)}</Text>
                     </Flex>

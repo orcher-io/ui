@@ -10,6 +10,7 @@
 // keep names starting with `_` for themselves refuse them.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -21,14 +22,22 @@ if (!fs.existsSync(recording)) {
   process.exit(1);
 }
 
-// A build dir of its own: a dev server running alongside writes to .next. With
-// it, Next writes the static export there too, in place of out/.
-const built = path.join(root, '.next-preview');
+// Build in a copy of the app. Next keeps its working files in .next even when
+// told to put the build elsewhere, and a dev server running from this checkout
+// breaks when another build writes there. The copy shares node_modules.
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'orcher-preview-'));
+const skip = new Set(['node_modules', '.git', '.next', 'out', 'preview', 'test-results', 'playwright-report']);
+for (const entry of fs.readdirSync(root)) {
+  if (skip.has(entry) || entry.startsWith('.next')) continue;
+  fs.cpSync(path.join(root, entry), path.join(work, entry), { recursive: true });
+}
+fs.symlinkSync(path.join(root, 'node_modules'), path.join(work, 'node_modules'), 'dir');
 execFileSync('pnpm', ['exec', 'next', 'build'], {
-  cwd: root,
+  cwd: work,
   stdio: 'inherit',
-  env: { ...process.env, NEXT_PUBLIC_ORCHER_PREVIEW: 'recorded', NEXT_DIST_DIR: '.next-preview' },
+  env: { ...process.env, NEXT_PUBLIC_ORCHER_PREVIEW: 'recorded' },
 });
+const built = path.join(work, 'out');
 
 fs.rmSync(site, { recursive: true, force: true });
 fs.cpSync(built, site, { recursive: true });
@@ -49,6 +58,7 @@ for (const file of files(site)) {
   if (moved !== text) fs.writeFileSync(file, moved);
 }
 fs.copyFileSync(recording, path.join(site, 'recording.json'));
+fs.rmSync(work, { recursive: true, force: true });
 
 const { recordedAt, responses } = JSON.parse(fs.readFileSync(recording, 'utf8'));
 console.log(`preview/site: ${files(site).length} files, ${Object.keys(responses).length} recorded responses from ${recordedAt}`);
