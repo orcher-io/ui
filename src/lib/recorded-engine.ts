@@ -72,6 +72,7 @@ interface RecordedExecution {
   workflowName?: string;
   status?: string;
   namespace?: string;
+  taskQueue?: string;
 }
 
 /** The engine's most runs in one page, which the recording lists them all with */
@@ -90,12 +91,14 @@ function executionsPage(recording: Recording, url: URL): RecordedResponse | unde
   const status = asked.get('status')?.toLowerCase();
   const namespace = asked.get('namespace');
   const workflowName = asked.get('workflowName');
+  const taskQueue = asked.get('taskQueue');
   const search = asked.get('search')?.toLowerCase();
   const matching = all.filter(
     (run) =>
       (!status || run.status?.toLowerCase() === status) &&
       (!namespace || run.namespace === namespace) &&
       (!workflowName || run.workflowName === workflowName) &&
+      (!taskQueue || run.taskQueue === taskQueue) &&
       // As the engine searches: name, workflow id or execution id, ignoring case
       (!search ||
         [run.workflowName, run.workflowId, run.executionId].some((field) => field?.toLowerCase().includes(search))),

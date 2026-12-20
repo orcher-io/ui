@@ -2,7 +2,6 @@
 
 import { ViewError } from '@/components/view-error';
 import { useMemo, useState } from 'react';
-import { useToastActions } from '@orcher/workbench-ui';
 import {
   Box,
   Text,
@@ -11,12 +10,12 @@ import {
   Table,
 } from '@radix-ui/themes';
 import { CopyIcon, CheckIcon } from '@radix-ui/react-icons';
-import { useWorkerList, useWorkflowList, type WorkerItem, type WorkflowListItem } from '../../../hooks/use-orcher-api';
+import { useWorkerList, useWorkflowPage, type WorkerItem, type WorkflowListItem } from '../../../hooks/use-orcher-api';
 import { DetailSkeleton } from '../../../components/loading-skeleton';
-import { KebabMenu } from '../../../components/kebab-menu';
-import { ConfirmDialog } from '../../../components/confirm-dialog';
-import { MinusCircledIcon, CrossCircledIcon } from '@radix-ui/react-icons';
 import { HelpTip } from '../../../components/help-tip';
+import { IconTile } from '@/components/icon-tile';
+import { Cpu, Server, type LucideIcon } from 'lucide-react';
+import { workerProfile } from './worker-profile';
 
 // ============================================================================
 // Helpers
@@ -79,13 +78,12 @@ function DetailRow({ label, value, mono, help }: { label: string; value: string;
 // Section header
 // ============================================================================
 
-function SectionHeader({ title, count }: { title: string; count?: number }) {
+/** A titled section of the detail: an icon, the title, and its rows */
+function SectionTitle({ icon, color, title }: { icon: LucideIcon; color: string; title: string }) {
   return (
     <Flex align="center" gap="2" mb="2">
-      <Text size="2" weight="medium" style={{ color: 'var(--gray-11)' }}>{title}</Text>
-      {count !== undefined && (
-        <Badge size="1" variant="soft" color="gray">{count}</Badge>
-      )}
+      <IconTile icon={icon} color={color} size={20} />
+      <Text style={{ fontSize: 11, color: 'var(--gray-12)', fontWeight: 600 }}>{title}</Text>
     </Flex>
   );
 }
@@ -117,24 +115,28 @@ type WorkerTabId = 'workflows' | 'capabilities';
 
 function WorkerTabs({
   worker,
+  taskQueue,
+  namespace,
   workflowTypes,
   taskTypes,
-  runningWorkflows,
-  recentWorkflows,
   onSelectWorkflow,
 }: {
   worker: WorkerItem;
+  taskQueue?: string;
+  namespace?: string;
   workflowTypes: string[];
   taskTypes: string[];
-  runningWorkflows: WorkflowListItem[];
-  recentWorkflows: WorkflowListItem[];
   onSelectWorkflow?: (wf: WorkflowListItem) => void;
 }) {
   const [activeTab, setActiveTab] = useState<WorkerTabId>('workflows');
+  const [page, setPage] = useState(0);
+  // The runs this worker can pick up: those on the task queue it polls, as
+  // the engine pages them
+  const runs = useWorkflowPage({ namespace, taskQueue, page, pageSize: PAGE_SIZE });
 
   const tabs: { id: WorkerTabId; label: string; count?: number }[] = [
-    { id: 'workflows', label: 'Workflows', count: runningWorkflows.length + recentWorkflows.length },
-    { id: 'capabilities', label: 'Capabilities', count: (worker.capabilities ?? []).length },
+    { id: 'workflows', label: 'Runs', count: taskQueue ? runs.total : undefined },
+    { id: 'capabilities', label: 'Workflow and task types', count: workflowTypes.length + taskTypes.length },
   ];
 
   return (
@@ -171,7 +173,7 @@ function WorkerTabs({
       {/* Tab content */}
       {activeTab === 'capabilities' && (
         <Box>
-          {(!worker.capabilities || worker.capabilities.length === 0) ? (
+          {workflowTypes.length + taskTypes.length === 0 ? (
             <Text style={{ fontSize: 12, color: 'var(--gray-8)' }}>No capabilities registered</Text>
           ) : (
             <>
@@ -217,22 +219,51 @@ function WorkerTabs({
       )}
 
       {activeTab === 'workflows' && (
-        <WorkflowTable workflows={[...runningWorkflows, ...recentWorkflows]} onSelect={onSelectWorkflow} />
+        taskQueue ? (
+          <Box>
+            <Text as="p" style={{ fontSize: 11, color: 'var(--gray-9)', marginBottom: 6 }}>
+              Runs on task queue <Text style={{ fontFamily: 'monospace', color: 'var(--gray-11)' }}>{taskQueue}</Text>, newest first
+            </Text>
+            <WorkflowTable
+              workflows={runs.workflows}
+              total={runs.total}
+              page={page}
+              onPage={setPage}
+              onSelect={onSelectWorkflow}
+            />
+          </Box>
+        ) : (
+          <Text style={{ fontSize: 12, color: 'var(--gray-8)' }}>
+            This worker did not report a task queue, so its runs can&apos;t be listed
+          </Text>
+        )
       )}
 
     </Box>
   );
 }
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 
-function WorkflowTable({ workflows, onSelect }: { workflows: WorkflowListItem[]; onSelect?: (wf: WorkflowListItem) => void }) {
-  const [page, setPage] = useState(0);
-  const totalPages = Math.max(1, Math.ceil(workflows.length / PAGE_SIZE));
-  const paged = workflows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+function WorkflowTable({
+  workflows,
+  total,
+  page,
+  onPage,
+  onSelect,
+}: {
+  workflows: WorkflowListItem[];
+  total: number;
+  page: number;
+  onPage: (page: number) => void;
+  onSelect?: (wf: WorkflowListItem) => void;
+}) {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const setPage = onPage;
+  const paged = workflows;
 
-  if (workflows.length === 0) {
-    return <Text style={{ fontSize: 12, color: 'var(--gray-8)' }}>No workflows</Text>;
+  if (total === 0) {
+    return <Text style={{ fontSize: 12, color: 'var(--gray-8)' }}>No runs on this queue yet</Text>;
   }
   return (
     <Box>
@@ -240,7 +271,7 @@ function WorkflowTable({ workflows, onSelect }: { workflows: WorkflowListItem[];
         <Table.Header>
           <Table.Row>
             <Table.ColumnHeaderCell>Type</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell>Execution ID</Table.ColumnHeaderCell>
+            <Table.ColumnHeaderCell>Workflow ID</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Started</Table.ColumnHeaderCell>
           </Table.Row>
@@ -257,7 +288,7 @@ function WorkflowTable({ workflows, onSelect }: { workflows: WorkflowListItem[];
             </Table.Cell>
             <Table.Cell>
               <Text color="gray" style={{ fontFamily: 'monospace', fontSize: 'inherit' }} truncate>
-                {wf.executionId.slice(0, 16)}...
+                {wf.workflowId || `${wf.executionId.slice(0, 16)}…`}
               </Text>
             </Table.Cell>
             <Table.Cell>
@@ -274,7 +305,7 @@ function WorkflowTable({ workflows, onSelect }: { workflows: WorkflowListItem[];
       </Table.Root>
       {totalPages > 1 && (
         <Flex justify="between" align="center" mt="2">
-          <Text style={{ fontSize: 11, color: 'var(--gray-8)' }}>{workflows.length} total</Text>
+          <Text style={{ fontSize: 11, color: 'var(--gray-8)' }}>{total.toLocaleString()} runs</Text>
           <Flex gap="1" align="center">
             <Box
               onClick={() => setPage(Math.max(0, page - 1))}
@@ -326,35 +357,9 @@ interface WorkerDetailProps {
 }
 
 export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) {
-  const toast = useToastActions();
   const { workers, failure, refresh } = useWorkerList();
-  const { workflows } = useWorkflowList();
   const worker = workers.find((w) => w.id === workerId);
-
-  // Parse capabilities into workflow types and task types
-  const { workflowTypes, taskTypes } = useMemo(() => {
-    if (!worker?.capabilities) return { workflowTypes: [] as string[], taskTypes: [] as string[] };
-    const wf: string[] = [];
-    const t: string[] = [];
-    for (const cap of worker.capabilities) {
-      if (cap.startsWith('workflow:')) wf.push(cap.replace('workflow:', ''));
-      else if (cap.startsWith('task:')) t.push(cap.replace('task:', ''));
-    }
-    return { workflowTypes: wf, taskTypes: t };
-  }, [worker?.capabilities]);
-
-  // Find workflows that match this worker's capabilities
-  const relatedWorkflows = useMemo(() => {
-    if (!workflowTypes.length) return [];
-    return workflows
-      .filter((wf) => workflowTypes.includes(wf.workflowType))
-      .sort((a, b) => new Date(b.startedAt ?? 0).getTime() - new Date(a.startedAt ?? 0).getTime())
-      .slice(0, 20);
-  }, [workflows, workflowTypes]);
-
-  const runningWorkflows = relatedWorkflows.filter((wf) => wf.status === 'running');
-  const recentWorkflows = relatedWorkflows.filter((wf) => wf.status !== 'running');
-  const [confirmAction, setConfirmAction] = useState<'drain' | 'remove' | null>(null);
+  const profile = useMemo(() => (worker ? workerProfile(worker) : null), [worker]);
 
   // Unreached is not the same as still loading, or not there
   if (failure && !worker) return <ViewError error={failure} onRetry={refresh} />;
@@ -363,7 +368,7 @@ export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) 
     return <DetailSkeleton />;
   }
 
-  if (!worker) {
+  if (!worker || !profile) {
     return (
       <Flex align="center" justify="center" p="6">
         <Text color="gray">Worker not found</Text>
@@ -385,41 +390,37 @@ export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) 
 
         {/* ── General ── */}
         <Box>
-          <Flex justify="between" align="center" mb="1">
-            <Text style={{ fontSize: 10, color: 'var(--gray-12)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>General</Text>
-            <KebabMenu items={[
-              { icon: <MinusCircledIcon width={13} height={13} />, label: 'Drain Worker', onClick: () => setConfirmAction('drain') },
-              { separator: true },
-              { icon: <CrossCircledIcon width={13} height={13} />, label: 'Remove Worker', onClick: () => setConfirmAction('remove'), danger: true },
-            ]} />
-          </Flex>
+          <SectionTitle icon={Server} color="blue" title="Worker" />
           <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 16px' }}>
             <Text style={{ color: 'var(--gray-8)', fontSize: 12 }}>Worker ID</Text>
             <CopyableValue value={worker.workerId} />
-            <DetailRow label="Name" value={worker.name || '—'} help="Display name set during worker registration" />
-            <DetailRow label="Type" value={worker.workerType || 'standard'} help="Worker type determines which task queues this worker polls" />
-            {worker.hostAddress && <DetailRow label="Host" value={`${worker.hostAddress}${worker.port ? ':' + worker.port : ''}`} mono help="Network address where this worker is reachable" />}
+            {profile.taskQueue && <DetailRow label="Task queue" value={profile.taskQueue} mono help="The queue this worker polls for work. Runs on it are listed below" />}
+            {profile.namespace && <DetailRow label="Namespace" value={profile.namespace} />}
+            {profile.sdk && <DetailRow label="SDK" value={profile.sdk} help="The SDK and version the worker runs" />}
+            {profile.host && <DetailRow label="Host" value={profile.host} mono help="Network address where this worker is reachable" />}
             <DetailRow label="Heartbeat" value={worker.lastHeartbeat ? `${timeAgo(worker.lastHeartbeat)}` : 'Never'} help="Last time the worker sent a heartbeat. Workers are considered stale after 5 minutes" />
             <DetailRow label="Registered" value={formatTimestamp(worker.createdAt)} mono help="When this worker first connected to the server" />
           </div>
         </Box>
 
-        {/* ── Resources ── */}
-        <Box>
-          <Text style={{ fontSize: 10, color: 'var(--gray-12)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>Resources</Text>
-          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 16px' }}>
-            <DetailRow label="CPU Cores" value={worker.cpuCores != null ? String(worker.cpuCores) : '—'} help={worker.cpuCores != null ? 'CPU cores reported by the worker' : 'Not reported. Set via worker.with_resources(cpu_cores, memory_mb, disk_mb) in your SDK'} />
-            <DetailRow label="Memory" value={worker.memoryMb != null ? (worker.memoryMb >= 1024 ? `${(worker.memoryMb / 1024).toFixed(1)} GB` : `${worker.memoryMb} MB`) : '—'} help={worker.memoryMb != null ? 'Memory reported by the worker' : 'Not reported. Set via worker.with_resources(cpu_cores, memory_mb, disk_mb) in your SDK'} />
-            <DetailRow label="Disk Space" value={worker.diskSpaceMb != null ? (worker.diskSpaceMb >= 1024 ? `${(worker.diskSpaceMb / 1024).toFixed(1)} GB` : `${worker.diskSpaceMb} MB`) : '—'} help={worker.diskSpaceMb != null ? 'Disk space reported by the worker' : 'Not reported. Set via worker.with_resources(cpu_cores, memory_mb, disk_mb) in your SDK'} />
-          </div>
-        </Box>
+        {/* ── Resources: only what the worker reported ── */}
+        {profile.resources.length > 0 && (
+          <Box>
+            <SectionTitle icon={Cpu} color="violet" title="Resources" />
+            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 16px' }}>
+              {profile.resources.map(([label, value]) => (
+                <DetailRow key={label} label={label} value={value} />
+              ))}
+            </div>
+          </Box>
+        )}
 
-        {/* ── Metadata ── */}
-        {worker.metadata && Object.keys(worker.metadata).length > 0 && (
+        {/* ── Metadata the rows above don't already show ── */}
+        {profile.otherMetadata.length > 0 && (
           <Box>
             <Text style={{ fontSize: 10, color: 'var(--gray-12)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>Metadata</Text>
             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 16px' }}>
-              {Object.entries(worker.metadata).map(([key, val]) => (
+              {profile.otherMetadata.map(([key, val]) => (
                 <DetailRow key={key} label={key} value={typeof val === 'object' ? JSON.stringify(val) : String(val)} mono />
               ))}
             </div>
@@ -466,30 +467,13 @@ export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) 
       <Box px="3" pb="3" style={{ flex: 1, overflow: 'hidden' }}>
         <WorkerTabs
           worker={worker}
-          workflowTypes={workflowTypes}
-          taskTypes={taskTypes}
-          runningWorkflows={runningWorkflows}
-          recentWorkflows={recentWorkflows}
+          taskQueue={profile.taskQueue}
+          namespace={profile.namespace}
+          workflowTypes={profile.workflowTypes}
+          taskTypes={profile.taskTypes}
           onSelectWorkflow={onSelectWorkflow}
         />
       </Box>
-      <ConfirmDialog
-        open={confirmAction !== null}
-        onClose={() => setConfirmAction(null)}
-        onConfirm={async () => {
-          // TODO: Wire to actual drain/remove API when available
-          toast.info(`${confirmAction} is not yet implemented in the backend`);
-          setConfirmAction(null);
-        }}
-        title={confirmAction === 'drain' ? 'Drain Worker' : 'Remove Worker'}
-        message={
-          confirmAction === 'drain'
-            ? `Drain "${worker.name || worker.workerId}"? The worker will stop accepting new tasks and finish current ones before going idle.`
-            : `Remove "${worker.name || worker.workerId}" from the system? This will unregister the worker. It can re-register by reconnecting.`
-        }
-        confirmLabel={confirmAction === 'drain' ? 'Drain' : 'Remove'}
-        variant={confirmAction === 'remove' ? 'danger' : 'default'}
-      />
     </Flex>
   );
 }

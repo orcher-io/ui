@@ -14,6 +14,13 @@ test('every view', async ({ page }) => {
     await openView(page, view);
     await page.waitForLoadState('networkidle');
   }
+  // A worker, its runs and their second page, and its types
+  await openView(page, 'Workers');
+  await page.getByRole('row').filter({ hasText: 'healthy' }).click();
+  await page.waitForLoadState('networkidle');
+  await page.getByText('Next', { exact: true }).last().click();
+  await page.waitForLoadState('networkidle');
+  await page.getByText('Workflow and task types').click();
   // The second page of executions
   await openView(page, 'Executions');
   // Views stay open behind one another, so look only in this one

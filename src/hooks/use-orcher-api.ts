@@ -132,6 +132,8 @@ export interface WorkflowPageQuery {
   status?: string;
   /** Part of a workflow type, workflow id or execution id */
   search?: string;
+  /** Only runs on this task queue */
+  taskQueue?: string;
   /** 0-based */
   page: number;
   pageSize: number;
@@ -141,7 +143,7 @@ export interface WorkflowPageQuery {
  * One page of workflow runs, newest first, filtered and searched by the
  * engine. `total` is how many runs match, across all pages.
  */
-export function useWorkflowPage({ namespace, status, search, page, pageSize }: WorkflowPageQuery) {
+export function useWorkflowPage({ namespace, status, search, taskQueue, page, pageSize }: WorkflowPageQuery) {
   const [workflows, setWorkflows] = useState<WorkflowListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -158,6 +160,7 @@ export function useWorkflowPage({ namespace, status, search, page, pageSize }: W
       if (namespace) params.set('namespace', namespace);
       if (status) params.set('status', status);
       if (search) params.set('search', search);
+      if (taskQueue) params.set('taskQueue', taskQueue);
       const res = await apiFetch(`/api/workflows?${params}`);
       if (!res.ok) {
         throw await apiError(res);
@@ -177,7 +180,7 @@ export function useWorkflowPage({ namespace, status, search, page, pageSize }: W
     } finally {
       setLoading(false);
     }
-  }, [namespace, status, search, page, pageSize]);
+  }, [namespace, status, search, taskQueue, page, pageSize]);
 
   useEffect(() => { refresh(); }, [refresh]);
   useRefreshOnReconnect(refresh);

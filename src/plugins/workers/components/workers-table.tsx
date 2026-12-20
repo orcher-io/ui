@@ -22,6 +22,9 @@ import { getPageSize } from '../../../hooks/use-settings';
 import { HelpTip } from '../../../components/help-tip';
 import { useDrawer } from '../../../contexts/drawer-context';
 import { TableSkeleton } from '../../../components/loading-skeleton';
+import { IconTile } from '@/components/icon-tile';
+import { Server } from 'lucide-react';
+import { workerProfile } from './worker-profile';
 const PAGE_SIZE = getPageSize();
 
 function timeAgo(dateStr?: string): string {
@@ -59,6 +62,18 @@ function healthColor(health: string): 'green' | 'orange' | 'red' | 'gray' {
     case 'unknown': return 'gray';
     default: return 'gray';
   }
+}
+
+/** "4 workflows · 3 tasks", with the names on hover */
+function TypesSummary({ worker }: { worker: WorkerItem }) {
+  const { workflowTypes, taskTypes } = workerProfile(worker);
+  if (workflowTypes.length + taskTypes.length === 0) return <Text color="gray">—</Text>;
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  return (
+    <Text color="gray" title={[...workflowTypes, ...taskTypes].join(', ')}>
+      {[plural(workflowTypes.length, 'workflow'), plural(taskTypes.length, 'task')].join(' · ')}
+    </Text>
+  );
 }
 
 const STATUS_OPTIONS = ['all', 'idle', 'busy', 'draining', 'offline', 'error'] as const;
@@ -108,6 +123,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
         p="3" gap="3" align="center"
         style={{ borderBottom: '1px solid var(--gray-a3)', flexShrink: 0 }}
       >
+        <IconTile icon={Server} color="blue" size={24} />
         <Heading size="3">Workers</Heading>
         <HelpTip content="Workers are processes that execute workflow and task logic. They poll the server for work and report heartbeats" alwaysVisible />
         <Badge variant="soft" color="gray">{filtered.length}</Badge>
@@ -139,7 +155,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
       {/* Table */}
       <ScrollArea style={{ flex: 1 }}>
         {loading ? (
-          <TableSkeleton rows={8} columns={5} />
+          <TableSkeleton rows={8} columns={7} />
         ) : filtered.length === 0 ? (
           <Flex direction="column" align="center" justify="center" p="6" gap="2">
             <Text size="2" color="gray">No workers found</Text>
@@ -151,6 +167,8 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
               <Table.Header>
                 <Table.Row>
                   <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell><Flex align="center" gap="1">Task queue <HelpTip content="The queue the worker polls for work" alwaysVisible /></Flex></Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell><Flex align="center" gap="1">Types <HelpTip content="The workflow and task types the worker registered" alwaysVisible /></Flex></Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Status <HelpTip content="idle = waiting for tasks, busy = processing tasks, draining = finishing tasks before shutdown" alwaysVisible /></Flex></Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Health <HelpTip content="Based on heartbeat frequency and error rate. Stale after 5 min without heartbeat" alwaysVisible /></Flex></Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Tasks <HelpTip content="Current active tasks / max concurrent task slots" alwaysVisible /></Flex></Table.ColumnHeaderCell>
@@ -169,6 +187,12 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
                   >
                     <Table.Cell>
                       <Text weight="medium" truncate>{w.name || w.workerId}</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Text style={{ fontFamily: 'monospace' }}>{workerProfile(w).taskQueue ?? '—'}</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <TypesSummary worker={w} />
                     </Table.Cell>
                     <Table.Cell>
                       <Badge size="1" variant="soft" color={statusColor(w.status)}>

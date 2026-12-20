@@ -19,9 +19,27 @@ test('executions lists every run, and its search asks the engine', async ({ page
   await expect(page.getByText('1–1 of 1 runs')).toBeVisible();
 });
 
-test('workers shows the seed worker as healthy', async ({ page }) => {
+test('workers shows the seed worker as healthy, with its queue and types', async ({ page }) => {
   await openView(page, 'Workers');
-  await expect(page.getByText('healthy', { exact: true })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: 'healthy' });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('cell', { name: 'e2e', exact: true })).toBeVisible();
+  await expect(row).toContainText('4 workflows · 3 tasks');
+});
+
+test('a worker lists the runs on its task queue, and what it runs', async ({ page }) => {
+  await openView(page, 'Workers');
+  await page.getByRole('row').filter({ hasText: 'healthy' }).click();
+  await expect(page.getByText('python', { exact: false }).first()).toBeVisible();
+  // Every seeded run but stuck-0, which waits on a queue no worker polls
+  await expect(page.getByText('37 runs')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'stuck-0' })).toHaveCount(0);
+  // An SDK worker reports no host or resources, so none are shown
+  await expect(page.getByText('Resources', { exact: true })).toHaveCount(0);
+  await page.getByText('Workflow and task types').click();
+  await expect(page.getByText('charge', { exact: true })).toBeVisible();
+  // The SDK's own tasks are not the user's
+  await expect(page.getByText('__orcher_create_session')).toHaveCount(0);
 });
 
 test('schedules says there are none yet', async ({ page }) => {

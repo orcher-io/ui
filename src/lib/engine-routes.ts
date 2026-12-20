@@ -144,6 +144,7 @@ route('GET', '/api/workflows', (_req, _p, url) =>
       search: url.searchParams.get('search') ?? undefined,
       workflowName: url.searchParams.get('workflowName') ?? undefined,
       namespace: url.searchParams.get('namespace') ?? undefined,
+      taskQueue: url.searchParams.get('taskQueue') ?? undefined,
       // The most the engine returns in one page; it lowers anything higher to this
       limit: num(url, 'limit', 1000),
       offset: num(url, 'offset', 0),
