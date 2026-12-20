@@ -142,5 +142,8 @@ module.exports = (phase) => {
     };
   }
   // A build is static files (out/) that the engine serves on its HTTP port
-  return { ...baseConfig, output: 'export' };
+  // A preview build is served from a path of its own (a PR's preview link),
+  // so it loads its files by relative path.
+  const preview = Boolean(process.env.NEXT_PUBLIC_ORCHER_PREVIEW);
+  return { ...baseConfig, output: 'export', ...(preview ? { assetPrefix: '.' } : {}) };
 };

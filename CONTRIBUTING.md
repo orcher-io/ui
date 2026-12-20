@@ -35,9 +35,36 @@ The build also checks the licence of every package in the bundle. A new
 dependency whose licence is not on `ALLOWED_LICENSES` in `next.config.js` fails
 it; say so in the pull request rather than adding the licence to the list.
 
-There are no automated tests of the pages yet, so look at your change in the
-browser, against a real engine, before you propose it. A screenshot in the pull
-request helps when the change is visible.
+## Browser tests
+
+The `Browser tests` workflow runs the dashboard against a real engine. It starts
+the engine and Postgres from `e2e/docker-compose.yml`, seeds runs with
+`e2e/seed/seed.py` (completed, failed after retries, fan-out, waiting on a timer,
+and one stuck on a queue nobody polls), then runs the Playwright tests in `e2e/`.
+A test fails on any console error the page logs.
+
+To run them yourself, with the engine and seed worker running and `pnpm dev`
+pointed at the engine:
+
+```bash
+docker compose -f e2e/docker-compose.yml up -d --wait
+python -m venv .venv && .venv/bin/pip install -r e2e/seed/requirements.txt
+.venv/bin/python e2e/seed/seed.py worker &   # keep it running
+.venv/bin/python e2e/seed/seed.py start
+ORCHER_ENGINE_URL=http://localhost:8080 pnpm dev &
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+## Previews with recorded data
+
+`pnpm preview:record` runs the tests and saves every engine response the pages
+asked for to `preview/recording.json`. `pnpm preview:build` then builds a static
+dashboard that answers from that file instead of an engine, into `preview/site`.
+Times in it move forward to the moment the page is opened, and actions such as
+cancel or reset answer that there is no engine to reach. CI uploads the site as
+the `preview-site` artifact, so a reviewer can try a change without running
+anything.
 
 ## Where things are
 

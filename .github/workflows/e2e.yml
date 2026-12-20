@@ -1,0 +1,69 @@
+name: Browser tests
+
+# The dashboard in a browser against a real engine with known runs
+# (e2e/seed/seed.py). The report, with a screenshot and a trace of every
+# test, is attached to the run; so is a preview build that answers from what
+# the tests recorded (scripts/preview/build.mjs).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pip install -r e2e/seed/requirements.txt
+
+      - name: Start the engine
+        run: docker compose -f e2e/docker-compose.yml up -d --wait
+      - name: Seed the runs
+        run: |
+          python e2e/seed/seed.py worker > "$RUNNER_TEMP/worker.log" 2>&1 &
+          python e2e/seed/seed.py start
+      - name: Start the dashboard
+        run: |
+          pnpm dev > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          npx --yes wait-on@8.0.3 --timeout 120000 http://localhost:3000
+
+      - name: Browser tests
+        run: pnpm preview:record
+      - name: Preview build
+        if: success()
+        run: pnpm preview:build
+
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+      - name: Preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-site
+          path: preview/site/
+          retention-days: 14
+      - name: Engine and worker logs
+        if: failure()
+        run: |
+          docker compose -f e2e/docker-compose.yml logs orcher | tail -200
+          tail -100 "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/dashboard.log"

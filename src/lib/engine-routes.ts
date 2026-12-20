@@ -39,6 +39,7 @@ import {
   startReleaseCheck,
   terminateBatchOperation,
   updateNamespace,
+  engineAddress,
 } from './gateway-client';
 
 type Params = Record<string, string>;
@@ -354,7 +355,7 @@ route('GET', '/api/task-queues/:queue/releases/:version/check', (_req, { queue, 
 
 // Where the dashboard's engine is: the origin that served it
 route('GET', '/api/config', async () =>
-  json({ gatewayUrl: typeof window === 'undefined' ? '' : window.location.origin }),
+  json({ gatewayUrl: engineAddress() ?? (typeof window === 'undefined' ? '' : window.location.origin) }),
 );
 
 // The engine itself: its name and version

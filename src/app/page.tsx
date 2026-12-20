@@ -156,12 +156,17 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { EngineSignInGate } from '@/components/engine-sign-in';
 import { setApiTransport, engineTransport } from '@/lib/api-transport';
 import { configureEngine } from '@/lib/gateway-client';
+import { recordedEngine } from '@/lib/recorded-engine';
 import { notifySignInRequired, signOut, storedApiKey } from '@/lib/engine-auth';
 
 // The standalone dashboard is static files the engine serves: its data routes
 // run in the browser against the engine's REST API, with the API key the user
 // signed in with when the engine asks for one.
 configureEngine({ apiKey: storedApiKey, onUnauthorized: notifySignInRequired });
+// A pull request's preview build has no engine: it answers from a recording
+// of one, which ships beside it (src/lib/recorded-engine.ts)
+const PREVIEW = process.env.NEXT_PUBLIC_ORCHER_PREVIEW === 'recorded';
+if (PREVIEW) configureEngine({ fetch: recordedEngine('./recording.json'), address: 'preview, recorded data' });
 if (typeof window !== 'undefined') setApiTransport(engineTransport());
 import { TableSkeleton, PageSkeleton } from '@/components/loading-skeleton';
 
@@ -369,7 +374,8 @@ function useTabUrlSync() {
   const { layout } = useWindowManager();
 
   useEffect(() => {
-    if (!layout?.root) return;
+    // A preview is served from a path of its own, which a tab's path would replace
+    if (!layout?.root || PREVIEW) return;
 
     const findActiveTab = (node: any): any => {
       if (node.type === 'tabGroup' && node.id === layout.activePaneId) {

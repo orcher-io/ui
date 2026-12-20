@@ -77,16 +77,28 @@ export interface EngineConnection {
   apiKey: () => string | null;
   /** Called whenever the engine refuses a request as unauthenticated */
   onUnauthorized?: () => void;
+  /**
+   * How requests reach the engine: `fetch`, unless something answers for it,
+   * such as a recording of an engine's responses (recorded-engine.ts).
+   */
+  fetch?: typeof fetch;
+  /** What the dashboard names as its engine; the page's origin by default */
+  address?: string;
 }
 
 let connection: EngineConnection = { baseUrl: '', apiKey: () => null };
+
+/** What the dashboard names as its engine, if it was told one */
+export function engineAddress(): string | undefined {
+  return connection.address;
+}
 
 export function configureEngine(update: Partial<EngineConnection>): void {
   connection = { ...connection, ...update };
 }
 
 async function engineRequest(path: string, init: RequestInit | undefined, apiKey: string | null): Promise<Response> {
-  return fetch(`${connection.baseUrl}/api/v1${path}`, {
+  return (connection.fetch ?? fetch)(`${connection.baseUrl}/api/v1${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
@@ -177,9 +189,8 @@ export interface ExecutionStatusResponse {
   tags?: Record<string, string>;
 }
 
+/** One line of a run's log. The engine sends no id or execution id with it. */
 export interface LogEntry {
-  id: number;
-  executionId: string;
   timestamp: string;
   level: string;
   message: string;
