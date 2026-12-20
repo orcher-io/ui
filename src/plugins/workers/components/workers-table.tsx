@@ -120,7 +120,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
     <Flex direction="column" style={{ height: '100%' }}>
       {/* Toolbar */}
       <Flex
-        p="3" gap="3" align="center"
+        p="3" gap="3" align="center" wrap="wrap"
         style={{ borderBottom: '1px solid var(--gray-a3)', flexShrink: 0 }}
       >
         <IconTile icon={Server} color="blue" size={24} />
