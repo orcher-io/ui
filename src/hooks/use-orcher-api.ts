@@ -9,10 +9,11 @@ import type {
   PendingTask,
   PendingTimer,
   ReleaseCheckReport as Report,
+  TaskQueueInfo,
   WaitingRelease as Waiting,
 } from '@/lib/gateway-client';
 
-export type { ActivationRefusal, PendingTask, PendingTimer };
+export type { ActivationRefusal, PendingTask, PendingTimer, TaskQueueInfo };
 
 // ============================================================================
 // Types
@@ -242,6 +243,29 @@ export function usePending(workflowId: string, active: boolean) {
   useRefreshOnReconnect(refresh);
 
   return { timers, tasks, loaded, failure, refresh };
+}
+
+/** Who polls the task queue `name`, and what waits on it; asked only while `active` */
+export function useTaskQueue(name: string, namespace: string, active: boolean) {
+  const [queue, setQueue] = useState<TaskQueueInfo | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!name || !active) return;
+    try {
+      const query = new URLSearchParams({ namespace: namespace || 'default' });
+      const res = await apiFetch(`/api/task-queues/${encodeURIComponent(name)}?${query}`);
+      if (!res.ok) throw await apiError(res);
+      setQueue(await res.json());
+    } catch {
+      // An engine without the endpoint: say nothing about the queue
+      setQueue(null);
+    }
+  }, [name, namespace, active]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { queue, refresh };
 }
 
 export function useJournal(workflowId: string, executionId: string) {

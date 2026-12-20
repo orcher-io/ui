@@ -46,7 +46,7 @@ test('a run on a queue no worker polls says no worker has taken it', async ({ pa
   await openWorkflowList(page);
   await page.getByRole('cell', { name: 'stuck-0', exact: true }).click();
   await expect(page.getByRole('status', { name: 'What this run waits on' })).toContainText(
-    'Not started yet: no worker has taken it from queue nobody-polls.',
+    'Not started yet: no worker has taken it from queue nobody-polls, and no worker has polled that queue in the last minute.',
   );
 });
 

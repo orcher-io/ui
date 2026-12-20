@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
 import { ViewError } from '@/components/view-error';
 import { BlockedBanner } from '@/components/blocked-run';
-import { WaitingOn } from '@/components/waiting-on';
+import { WaitingOn, queueToAsk } from '@/components/waiting-on';
 import {
   Box,
   Text,
@@ -18,6 +18,7 @@ import { ReloadIcon, CopyIcon, CheckIcon, StopIcon, CrossCircledIcon, ResetIcon 
 import {
   useWorkflowStatus,
   usePending,
+  useTaskQueue,
   useJournal,
   useLogs,
   apiCancelWorkflow,
@@ -135,6 +136,10 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     failure: pendingFailure,
     refresh: refreshPending,
   } = usePending(workflowId, waiting);
+  const askQueue = waiting && pendingLoaded && timers.length === 0
+    ? queueToAsk(Boolean(status?.startedAt), status?.taskQueue ?? '', pendingTasks)
+    : '';
+  const { queue, refresh: refreshQueue } = useTaskQueue(askQueue, status?.namespace ?? 'default', askQueue !== '');
 
   const executeAction = async () => {
     setActionLoading(true);
@@ -250,7 +255,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
               size="1"
               variant="ghost"
               color="gray"
-              onClick={() => { refresh(); refreshJournal(); refreshLogs(); refreshPending(); }}
+              onClick={() => { refresh(); refreshJournal(); refreshLogs(); refreshPending(); refreshQueue(); }}
             >
               <ReloadIcon width={14} height={14} />
             </Button>
@@ -275,6 +280,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
               tasks={pendingTasks}
               started={Boolean(status?.startedAt)}
               taskQueue={status?.taskQueue ?? ''}
+              queue={queue}
             />
           </Flex>
         )}

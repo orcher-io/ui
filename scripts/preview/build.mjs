@@ -24,7 +24,8 @@ if (!fs.existsSync(recording)) {
 execFileSync('pnpm', ['exec', 'next', 'build'], {
   cwd: root,
   stdio: 'inherit',
-  env: { ...process.env, NEXT_PUBLIC_ORCHER_PREVIEW: 'recorded' },
+  // A build dir of its own: a dev server running alongside writes to .next
+  env: { ...process.env, NEXT_PUBLIC_ORCHER_PREVIEW: 'recorded', NEXT_DIST_DIR: '.next-preview' },
 });
 
 fs.rmSync(site, { recursive: true, force: true });

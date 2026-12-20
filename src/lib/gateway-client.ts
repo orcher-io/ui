@@ -295,6 +295,38 @@ export interface ExecutionPending {
   tasks: PendingTask[];
 }
 
+/** A worker process that polled a task queue lately */
+export interface QueuePoller {
+  /** workflow (takes runs' next steps) or task (takes tasks) */
+  kind: 'workflow' | 'task' | string;
+  workerInstanceId: string;
+  identity: string;
+  lastSeen: string;
+}
+
+/** How much of a queue waits to be taken; `capped` when the count stopped at its limit */
+export interface QueueBacklogPart {
+  waiting: number;
+  capped: boolean;
+}
+
+/** Who polls a task queue, and what waits on it */
+export interface TaskQueueInfo {
+  taskQueue: string;
+  namespace: string;
+  /** Worker processes that polled it in the last minute */
+  pollers: QueuePoller[];
+  backlog: {
+    workflowActivations: QueueBacklogPart & { oldestSubmittedAt: string | null };
+    tasks: QueueBacklogPart & { oldestCreatedAt: string | null };
+  };
+}
+
+export async function getTaskQueue(name: string, namespace: string): Promise<TaskQueueInfo> {
+  const query = new URLSearchParams({ namespace });
+  return gatewayFetch(`/task-queues/${encodeURIComponent(name)}?${query}`);
+}
+
 export async function getExecutionPending(executionId: string): Promise<ExecutionPending> {
   return gatewayFetch(`/executions/${executionId}/pending`);
 }
