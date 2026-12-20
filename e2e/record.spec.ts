@@ -20,9 +20,10 @@ test('every view', async ({ page }) => {
   // loaded before its first heartbeats were counted
   await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'e2e', exact: true }) }).click();
   await page.waitForLoadState('networkidle');
-  await page.getByText('Next', { exact: true }).last().click();
+  await page.getByRole('tab', { name: /Runs/ }).click();
   await page.waitForLoadState('networkidle');
-  await page.getByText('Workflow and task types').click();
+  await page.getByRole('button', { name: 'Next', exact: true }).last().click();
+  await page.waitForLoadState('networkidle');
   // The second page of executions
   await openView(page, 'Executions');
   // Views stay open behind one another, so look only in this one

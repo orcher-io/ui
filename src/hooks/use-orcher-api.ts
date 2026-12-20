@@ -134,6 +134,8 @@ export interface WorkflowPageQuery {
   search?: string;
   /** Only runs on this task queue */
   taskQueue?: string;
+  /** Only runs of this workflow type */
+  workflowType?: string;
   /** 0-based */
   page: number;
   pageSize: number;
@@ -143,7 +145,7 @@ export interface WorkflowPageQuery {
  * One page of workflow runs, newest first, filtered and searched by the
  * engine. `total` is how many runs match, across all pages.
  */
-export function useWorkflowPage({ namespace, status, search, taskQueue, page, pageSize }: WorkflowPageQuery) {
+export function useWorkflowPage({ namespace, status, search, taskQueue, workflowType, page, pageSize }: WorkflowPageQuery) {
   const [workflows, setWorkflows] = useState<WorkflowListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -161,6 +163,7 @@ export function useWorkflowPage({ namespace, status, search, taskQueue, page, pa
       if (status) params.set('status', status);
       if (search) params.set('search', search);
       if (taskQueue) params.set('taskQueue', taskQueue);
+      if (workflowType) params.set('workflowName', workflowType);
       const res = await apiFetch(`/api/workflows?${params}`);
       if (!res.ok) {
         throw await apiError(res);
@@ -180,7 +183,7 @@ export function useWorkflowPage({ namespace, status, search, taskQueue, page, pa
     } finally {
       setLoading(false);
     }
-  }, [namespace, status, search, taskQueue, page, pageSize]);
+  }, [namespace, status, search, taskQueue, workflowType, page, pageSize]);
 
   useEffect(() => { refresh(); }, [refresh]);
   useRefreshOnReconnect(refresh);
@@ -272,21 +275,38 @@ export function useTaskQueue(name: string, namespace: string, active: boolean) {
 }
 
 /** How many runs there are, in all and per status, counted by the engine over every run */
-export function useWorkflowCounts(namespace?: string) {
-  const [counts, setCounts] = useState<{ total: number; byStatus: Record<string, number> } | null>(null);
+/** Run counts per status; per workflow type too when `byWorkflow` is set */
+export interface WorkflowCounts {
+  total: number;
+  byStatus: Record<string, number>;
+  byWorkflow?: Record<string, { total: number; byStatus: Record<string, number> }>;
+}
+
+export function useWorkflowCounts(
+  namespace?: string,
+  options: { taskQueue?: string; since?: string; byWorkflow?: boolean; skip?: boolean } = {},
+) {
+  const { taskQueue, since, byWorkflow, skip } = options;
+  const [counts, setCounts] = useState<WorkflowCounts | null>(null);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
   const refresh = useCallback(async () => {
+    if (skip) return;
     try {
-      const query = namespace ? `?${new URLSearchParams({ namespace })}` : '';
-      const res = await apiFetch(`/api/workflows/counts${query}`);
+      const params = new URLSearchParams();
+      if (namespace) params.set('namespace', namespace);
+      if (taskQueue) params.set('taskQueue', taskQueue);
+      if (since) params.set('since', since);
+      if (byWorkflow) params.set('groupBy', 'workflow');
+      const query = params.toString();
+      const res = await apiFetch(`/api/workflows/counts${query ? `?${query}` : ''}`);
       if (!res.ok) throw await apiError(res);
       setCounts(await res.json());
       setFailure(null);
     } catch (err) {
       setFailure(toApiError(err));
     }
-  }, [namespace]);
+  }, [namespace, taskQueue, since, byWorkflow, skip]);
 
   useEffect(() => { refresh(); }, [refresh]);
   useRefreshOnReconnect(refresh);

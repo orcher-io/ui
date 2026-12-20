@@ -170,14 +170,35 @@ route('GET', '/api/workflows', (_req, _p, url) =>
 
 route('GET', '/api/workflows/counts', (_req, _p, url) =>
   attempt('Failed to count workflows', async () => {
-    const counts = await countExecutions({ namespace: url.searchParams.get('namespace') ?? undefined });
+    const counts = await countExecutions({
+      namespace: url.searchParams.get('namespace') ?? undefined,
+      taskQueue: url.searchParams.get('taskQueue') ?? undefined,
+      since: url.searchParams.get('since') ?? undefined,
+      byWorkflow: url.searchParams.get('groupBy') === 'workflow',
+    });
     // As the dashboard names statuses: lower case, and "canceled"
-    const byStatus: Record<string, number> = {};
-    for (const [status, n] of Object.entries(counts.byStatus ?? {})) {
-      const name = status.toLowerCase() === 'cancelled' ? 'canceled' : status.toLowerCase();
-      byStatus[name] = (byStatus[name] ?? 0) + n;
-    }
-    return json({ total: counts.total ?? 0, byStatus });
+    const dashboardStatuses = (stored: Record<string, number> = {}) => {
+      const byStatus: Record<string, number> = {};
+      for (const [status, n] of Object.entries(stored)) {
+        const name = status.toLowerCase() === 'cancelled' ? 'canceled' : status.toLowerCase();
+        byStatus[name] = (byStatus[name] ?? 0) + n;
+      }
+      return byStatus;
+    };
+    return json({
+      total: counts.total ?? 0,
+      byStatus: dashboardStatuses(counts.byStatus),
+      ...(counts.byWorkflow
+        ? {
+            byWorkflow: Object.fromEntries(
+              Object.entries(counts.byWorkflow).map(([type, c]) => [
+                type,
+                { total: c.total, byStatus: dashboardStatuses(c.byStatus) },
+              ]),
+            ),
+          }
+        : {}),
+    });
   }),
 );
 
