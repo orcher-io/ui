@@ -44,9 +44,10 @@ export function LogsSection({ logs, loading }: LogsSectionProps) {
           padding: 12,
         }}
       >
-        {logs.map((log) => (
+        {/* An entry has no id of its own: the engine's list is its order */}
+        {logs.map((log, i) => (
           <Flex
-            key={log.id}
+            key={i}
             gap="2"
             align="baseline"
             style={{

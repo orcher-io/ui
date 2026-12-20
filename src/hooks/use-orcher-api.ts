@@ -240,7 +240,6 @@ export function useJournal(workflowId: string, executionId: string) {
 }
 
 export interface LogEntry {
-  id: number;
   timestamp: string;
   level: string;
   message: string;

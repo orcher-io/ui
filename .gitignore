@@ -31,3 +31,8 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# Browser tests and previews
+/playwright-report/
+/test-results/
+/preview/

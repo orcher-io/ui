@@ -1,0 +1,43 @@
+import { test, expect, openDashboard, openView, type View } from './fixtures';
+import type { Page } from '@playwright/test';
+
+async function openWorkflowList(page: Page): Promise<void> {
+  await openDashboard(page);
+  await openView(page, 'Workflows' as View);
+  await page.getByText('All Workflows', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
+}
+
+test('the overview counts the seeded runs', async ({ page }) => {
+  await openDashboard(page);
+  await openView(page, 'Workflows');
+  await page.getByText('Overview', { exact: true }).click();
+  // The labels are capitalised by their style, not in the text
+  await expect(page.getByText('Total', { exact: true }).locator('..')).toContainText('38');
+  await expect(page.getByText('Failed', { exact: true }).first().locator('..')).toContainText('5');
+});
+
+test('search finds a run by its workflow id', async ({ page }) => {
+  await openWorkflowList(page);
+  await page.getByPlaceholder('Search workflows...').fill('refund-3');
+  await expect(page.getByRole('cell', { name: 'refund-3' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'order-1', exact: true })).toHaveCount(0);
+});
+
+test('a failed run shows its error, its task and its attempts', async ({ page }) => {
+  await openWorkflowList(page);
+  await page.getByRole('cell', { name: 'refund-0', exact: true }).click();
+  await expect(page.getByText(/Task 'flaky' failed after 3 attempts/)).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'flaky' })).toBeVisible();
+  // Each tab of the run opens: the fixture fails the test on any page error
+  for (const tab of ['Timeline', 'Graph', 'Journal', 'Logs']) {
+    await page.getByText(new RegExp(`^${tab}`)).last().click();
+  }
+});
+
+test('a run on a queue no worker polls shows as running, with no start', async ({ page }) => {
+  await openWorkflowList(page);
+  await page.getByRole('cell', { name: 'stuck-0', exact: true }).click();
+  await expect(page.getByText('nobody-polls').last()).toBeVisible();
+  await expect(page.getByText('RUNNING', { exact: true })).toBeVisible();
+});

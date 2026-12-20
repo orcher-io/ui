@@ -1,0 +1,43 @@
+# The engine the browser tests run against: Postgres and the engine, as the
+# quickstart runs them, with no authentication and ports on loopback only.
+#
+#   docker compose -f e2e/docker-compose.yml up -d --wait
+#   docker compose -f e2e/docker-compose.yml down -v
+#
+# ORCHER_IMAGE picks the engine; the default is the release the dashboard
+# is built for.
+name: orcher-ui-e2e
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: orcher
+      POSTGRES_PASSWORD: orcher
+      POSTGRES_DB: orcher
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orcher -d orcher"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  orcher:
+    image: ${ORCHER_IMAGE:-ghcr.io/orcher-io/orcher:0.7.11}
+    environment:
+      DATABASE_URL: postgresql://orcher:orcher@postgres:5432/orcher
+      GRPC_BIND_ADDR: 0.0.0.0:50051
+      HTTP_BIND_ADDR: 0.0.0.0:8080
+      LOG_FORMAT: compact
+      ORCHER_INSECURE: "true"
+    ports:
+      - "127.0.0.1:50051:50051"
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "orcher-entrypoint", "healthcheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 60s
