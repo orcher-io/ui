@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
 import { ViewError } from '@/components/view-error';
 import { BlockedBanner } from '@/components/blocked-run';
+import { WaitingOn } from '@/components/waiting-on';
 import {
   Box,
   Text,
@@ -16,6 +17,7 @@ import {
 import { ReloadIcon, CopyIcon, CheckIcon, StopIcon, CrossCircledIcon, ResetIcon } from '@radix-ui/react-icons';
 import {
   useWorkflowStatus,
+  usePending,
   useJournal,
   useLogs,
   apiCancelWorkflow,
@@ -125,6 +127,14 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     loading: logsLoading,
     refresh: refreshLogs,
   } = useLogs(workflowId);
+  const waiting = status?.status === 'running' || status?.status === 'pending';
+  const {
+    timers,
+    tasks: pendingTasks,
+    loaded: pendingLoaded,
+    failure: pendingFailure,
+    refresh: refreshPending,
+  } = usePending(workflowId, waiting);
 
   const executeAction = async () => {
     setActionLoading(true);
@@ -240,7 +250,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
               size="1"
               variant="ghost"
               color="gray"
-              onClick={() => { refresh(); refreshJournal(); refreshLogs(); }}
+              onClick={() => { refresh(); refreshJournal(); refreshLogs(); refreshPending(); }}
             >
               <ReloadIcon width={14} height={14} />
             </Button>
@@ -254,6 +264,18 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
         {status?.refusal && (
           <Flex align="start" gap="2" px="3" pb="2">
             <BlockedBanner refusal={status.refusal} />
+          </Flex>
+        )}
+
+        {/* What a running run waits on; a blocked one says so above */}
+        {waiting && !status?.refusal && pendingLoaded && !pendingFailure && (
+          <Flex align="start" gap="2" px="3" pb="2">
+            <WaitingOn
+              timers={timers}
+              tasks={pendingTasks}
+              started={Boolean(status?.startedAt)}
+              taskQueue={status?.taskQueue ?? ''}
+            />
           </Flex>
         )}
 

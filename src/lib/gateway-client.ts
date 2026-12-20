@@ -264,6 +264,41 @@ export async function getExecutionStatus(
   return gatewayFetch(`/executions/${executionId}/status`);
 }
 
+/** A timer of a run that has not fired yet */
+export interface PendingTimer {
+  /** fire_timer (one the workflow started), timeout_step, timeout_task, retry_step or schedule_to_start_timeout */
+  kind: string;
+  /** The name the workflow gave it */
+  name?: string;
+  firesAt: string;
+}
+
+/** A task of a run that has not finished */
+export interface PendingTask {
+  taskId: string;
+  taskType: string;
+  taskQueue: string;
+  /** scheduled (waiting for a worker) or started (a worker has it) */
+  status: string;
+  attempt: number;
+  scheduledAt?: string;
+  startedAt?: string;
+  /** The worker that has it */
+  serviceIdentity?: string;
+}
+
+/** What a run waits on: both lists are empty once it has finished */
+export interface ExecutionPending {
+  executionId: string;
+  status: string;
+  timers: PendingTimer[];
+  tasks: PendingTask[];
+}
+
+export async function getExecutionPending(executionId: string): Promise<ExecutionPending> {
+  return gatewayFetch(`/executions/${executionId}/pending`);
+}
+
 /**
  * Reset an execution to a journal entry: the engine keeps the entries up to
  * and including it and runs the workflow again from there, as a new execution.
