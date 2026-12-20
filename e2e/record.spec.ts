@@ -16,7 +16,8 @@ test('every view', async ({ page }) => {
   }
   // The second page of executions
   await openView(page, 'Executions');
-  await page.getByRole('button', { name: 'Next' }).click();
+  // Views stay open behind one another, so look only in this one
+  await page.getByRole('region', { name: 'Executions' }).getByRole('button', { name: 'Next' }).click();
   await page.waitForLoadState('networkidle');
   await openView(page, 'Workflows');
   for (const item of ['Overview', 'All Workflows', 'Timelines']) {

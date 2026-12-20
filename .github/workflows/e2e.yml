@@ -71,5 +71,5 @@ jobs:
       - name: Engine and worker logs
         if: failure()
         run: |
-          docker compose -f e2e/docker-compose.yml logs orcher | tail -200
-          tail -100 "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/dashboard.log"
+          docker compose -f e2e/docker-compose.yml logs orcher | tail -n 200
+          tail -n 100 "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/dashboard.log"

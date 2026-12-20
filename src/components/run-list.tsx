@@ -107,7 +107,7 @@ export function RunList({ title, onSelect }: RunListProps) {
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
-    <Flex direction="column" style={{ height: '100%' }}>
+    <Flex direction="column" role="region" aria-label={title} style={{ height: '100%' }}>
       <Flex p="3" gap="3" align="center" style={{ borderBottom: '1px solid var(--gray-6)', flexShrink: 0 }}>
         <Heading size="3" style={{ marginRight: 'auto' }}>{title}</Heading>
 
