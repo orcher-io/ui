@@ -35,6 +35,7 @@ import { getPageSize, getRefreshInterval, getSetting } from '../../../hooks/use-
 import { useDrawer } from '../../../contexts/drawer-context';
 import { TableSkeleton } from '../../../components/loading-skeleton';
 import { PartialListNotice } from '@/components/partial-list-notice';
+import { BlockedBadge } from '@/components/blocked-run';
 const PAGE_SIZE = getPageSize();
 
 function timeAgo(dateStr?: string): string {
@@ -99,6 +100,7 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
   const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const runningCount = workflows.filter((wf) => wf.status === 'running' || wf.status === 'pending').length;
+  const blockedCount = workflows.filter((wf) => wf.refusal).length;
 
   if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={refresh} />;
 
@@ -113,6 +115,9 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
         <Badge variant="soft" color="gray">{filtered.length}</Badge>
         {runningCount > 0 && (
           <Badge color="blue" variant="soft" size="1">{runningCount} running</Badge>
+        )}
+        {blockedCount > 0 && (
+          <Badge color="red" variant="soft" size="1">{blockedCount} blocked</Badge>
         )}
         <Box style={{ flex: 1 }} />
         <SearchableSelect
@@ -198,13 +203,17 @@ export function ExecutionsTable({ onSelectExecution }: ExecutionsTableProps) {
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Badge
-                        color={STATUS_COLORS[wf.status] ?? 'gray'}
-                        size="1"
-                        variant="soft"
-                      >
-                        {wf.status}
-                      </Badge>
+                      {wf.refusal ? (
+                        <BlockedBadge refusal={wf.refusal} />
+                      ) : (
+                        <Badge
+                          color={STATUS_COLORS[wf.status] ?? 'gray'}
+                          size="1"
+                          variant="soft"
+                        >
+                          {wf.status}
+                        </Badge>
+                      )}
                     </Table.Cell>
                     <Table.Cell>
                       <Text color="gray" style={{ fontSize: 'inherit' }}>

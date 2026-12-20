@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
 import { ViewError } from '@/components/view-error';
+import { BlockedBanner } from '@/components/blocked-run';
 import {
   Box,
   Text,
@@ -228,6 +229,11 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
           >
             {currentStatus.toUpperCase()}
           </Badge>
+          {status?.refusal && (
+            <Badge color="red" size="1" variant="solid">
+              BLOCKED
+            </Badge>
+          )}
           <Box style={{ flex: 1 }} />
           <Flex gap="3" align="center">
             <Button
@@ -243,6 +249,13 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
             )}
           </Flex>
         </Flex>
+
+        {/* Blocked banner: workers refuse the run */}
+        {status?.refusal && (
+          <Flex align="start" gap="2" px="3" pb="2">
+            <BlockedBanner refusal={status.refusal} />
+          </Flex>
+        )}
 
         {/* Error banner */}
         {status?.error && (
