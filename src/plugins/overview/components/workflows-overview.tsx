@@ -335,8 +335,10 @@ export function WorkflowsOverview() {
         // The area under the line fades out, as on a stock chart
         backgroundColor: fadeFill(themeColor('--green-a5', 'rgba(48, 164, 108, 0.3)')),
         fill: 'origin' as const,
-        // Straight between buckets: a curve shows values that were never there
-        tension: 0,
+        // Smooth like a stock chart. Monotone keeps the curve between each
+        // pair of points, so it never shows a value that was not there
+        // (such as a dip below zero).
+        cubicInterpolationMode: 'monotone' as const,
         borderWidth: 2,
         ...point(green),
       },
@@ -346,7 +348,7 @@ export function WorkflowsOverview() {
         borderColor: red,
         backgroundColor: fadeFill(themeColor('--red-a4', 'rgba(229, 72, 77, 0.2)')),
         fill: 'origin' as const,
-        tension: 0,
+        cubicInterpolationMode: 'monotone' as const,
         borderWidth: 2,
         // Dashed as well as red, so the two lines differ without colour
         borderDash: [4, 3],
