@@ -50,6 +50,7 @@ interface WorkflowsTableProps {
 import { getPageSize } from '../../../hooks/use-settings';
 import { useDrawer } from '../../../contexts/drawer-context';
 import { TableSkeleton } from '../../../components/loading-skeleton';
+import { BlockedBadge } from '@/components/blocked-run';
 const PAGE_SIZE = getPageSize();
 /** How long typing must pause before the search is sent */
 const SEARCH_DELAY_MS = 300;
@@ -487,13 +488,17 @@ export function WorkflowsTable({ onSelectWorkflow }: WorkflowsTableProps) {
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Badge
-                        color={STATUS_COLORS[wf.status] ?? 'gray'}
-                        size="1"
-                        variant="soft"
-                      >
-                        {wf.status}
-                      </Badge>
+                      {wf.refusal ? (
+                        <BlockedBadge refusal={wf.refusal} />
+                      ) : (
+                        <Badge
+                          color={STATUS_COLORS[wf.status] ?? 'gray'}
+                          size="1"
+                          variant="soft"
+                        >
+                          {wf.status}
+                        </Badge>
+                      )}
                     </Table.Cell>
                     <Table.Cell>
                       <Text size="2" color="gray">

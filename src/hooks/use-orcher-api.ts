@@ -4,7 +4,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/api-transport';
 import { apiError, isUnreachable, toApiError, type ApiError } from '@/lib/api-error';
 import { useRefreshOnReconnect } from '@/lib/engine-connection';
-import type { ReleaseCheckReport as Report, WaitingRelease as Waiting } from '@/lib/gateway-client';
+import type {
+  ActivationRefusal,
+  ReleaseCheckReport as Report,
+  WaitingRelease as Waiting,
+} from '@/lib/gateway-client';
+
+export type { ActivationRefusal };
 
 // ============================================================================
 // Types
@@ -20,6 +26,8 @@ export interface WorkflowListItem {
   namespace: string;
   taskQueue: string;
   durationMs?: number;
+  /** Set while workers refuse the run: it is blocked, not idle */
+  refusal?: ActivationRefusal;
 }
 
 export interface WorkflowStatus {
@@ -32,6 +40,8 @@ export interface WorkflowStatus {
   startedAt?: string;
   completedAt?: string;
   error?: string;
+  /** Set while workers refuse the run: it is blocked, not idle */
+  refusal?: ActivationRefusal;
 }
 
 export interface NamespaceItem {
