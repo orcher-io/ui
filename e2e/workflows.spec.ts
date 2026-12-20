@@ -19,7 +19,7 @@ test('the overview counts the seeded runs', async ({ page }) => {
 
 test('search finds a run by its workflow id', async ({ page }) => {
   await openWorkflowList(page);
-  await page.getByPlaceholder('Search workflows...').fill('refund-3');
+  await page.getByRole('textbox', { name: 'Search runs' }).fill('refund-3');
   await expect(page.getByRole('cell', { name: 'refund-3' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'order-1', exact: true })).toHaveCount(0);
 });

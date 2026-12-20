@@ -12,7 +12,8 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  // ORCHER_E2E_REPORT keeps a second run's report apart from the first
+  reporter: [['list'], ['html', { open: 'never', outputFolder: process.env.ORCHER_E2E_REPORT ?? 'playwright-report' }]],
   use: {
     baseURL: process.env.ORCHER_UI_URL ?? 'http://localhost:3000',
     viewport: { width: 1440, height: 900 },

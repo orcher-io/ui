@@ -2,7 +2,7 @@
  * An engine that answers from a recording of a real one.
  *
  * A pull request's preview link is these static files and no engine: its
- * pages read what `scripts/preview/record.mjs` recorded while it walked the
+ * pages read what `e2e/record.spec.ts` recorded while it walked the
  * dashboard against a real engine. Every request the dashboard makes still
  * goes through engine-routes.ts and gateway-client.ts, as it does against an
  * engine; only the engine's answers come from the recording.
@@ -66,6 +66,49 @@ function closest(recording: Recording, method: string, url: URL): RecordedRespon
   return best?.response;
 }
 
+interface RecordedExecution {
+  executionId?: string;
+  workflowId?: string;
+  workflowName?: string;
+  status?: string;
+  namespace?: string;
+}
+
+/** The engine's most runs in one page, which the recording lists them all with */
+const FULL_LIST = 'GET /api/v1/executions?limit=1000';
+
+/**
+ * A page of runs that was not recorded, cut from the recorded list of every
+ * run with the engine's own filters: so a reviewer's search, status filter
+ * or page finds what the engine would have found.
+ */
+function executionsPage(recording: Recording, url: URL): RecordedResponse | undefined {
+  const full = recording.responses[FULL_LIST];
+  if (url.pathname !== '/api/v1/executions' || !full || full.status !== 200) return undefined;
+  const all: RecordedExecution[] = JSON.parse(full.body).executions ?? [];
+  const asked = url.searchParams;
+  const status = asked.get('status')?.toLowerCase();
+  const namespace = asked.get('namespace');
+  const workflowName = asked.get('workflowName');
+  const search = asked.get('search')?.toLowerCase();
+  const matching = all.filter(
+    (run) =>
+      (!status || run.status?.toLowerCase() === status) &&
+      (!namespace || run.namespace === namespace) &&
+      (!workflowName || run.workflowName === workflowName) &&
+      // As the engine searches: name, workflow id or execution id, ignoring case
+      (!search ||
+        [run.workflowName, run.workflowId, run.executionId].some((field) => field?.toLowerCase().includes(search))),
+  );
+  const offset = Number(asked.get('offset') ?? 0);
+  const limit = Math.min(Number(asked.get('limit') ?? 1000), 1000);
+  const executions = matching.slice(offset, offset + limit);
+  return {
+    status: 200,
+    body: JSON.stringify({ executions, total: matching.length, count: executions.length, offset }),
+  };
+}
+
 function jsonResponse(status: number, value: unknown): Response {
   return new Response(JSON.stringify(value), {
     status,
@@ -101,7 +144,10 @@ export function recordedEngine(recordingUrl: string): typeof fetch {
       });
     }
     const { recording, shiftMs } = await load();
-    const recorded = recording.responses[recordingKey(method, url)] ?? closest(recording, method, url);
+    const recorded =
+      recording.responses[recordingKey(method, url)] ??
+      executionsPage(recording, url) ??
+      closest(recording, method, url);
     if (!recorded) {
       return jsonResponse(404, {
         error: 'not_recorded',
