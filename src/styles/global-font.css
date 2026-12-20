@@ -4,8 +4,10 @@
   font-size: 12px !important;
 }
 
-/* Radix Text/Table/Badge inherit from root */
-.radix-themes .rt-Text:not([data-size]) {
+/* Radix Text with no size of its own inherits the root size. A Text given a
+   size (size="3" renders as the class rt-r-size-3) keeps it, so pages can
+   set a type scale: headline numbers, titles, captions. */
+.radix-themes .rt-Text:not([class*="rt-r-size-"]) {
   font-size: 12px;
 }
 
@@ -29,35 +31,14 @@
   font-size: 12px;
 }
 
-/* Remove border radius and thin borders on inputs */
-.radix-themes .rt-TextFieldRoot,
-.radix-themes .rt-TextAreaRoot,
-.radix-themes .rt-TextFieldInput,
-.radix-themes .rt-TextAreaInput {
-  border-radius: 0 !important;
-}
-
+/* Thin borders on inputs; corners follow the theme's radius */
 .radix-themes .rt-TextFieldRoot,
 .radix-themes .rt-TextAreaRoot {
   box-shadow: inset 0 0 0 1px var(--gray-a6) !important;
 }
 
-/* Remove border radius from cards */
-.radix-themes .rt-Card,
-.radix-themes .rt-Card::before,
-.radix-themes .rt-Card::after {
-  border-radius: 0 !important;
-  --card-border-radius: 0 !important;
-}
-
-/* Remove border radius from badges */
-.radix-themes .rt-Badge {
-  border-radius: 0 !important;
-}
-
 /* Consistent button sizing across the system */
 .radix-themes .rt-Button {
-  border-radius: 0 !important;
   font-size: 12px !important;
   height: 26px !important;
 }

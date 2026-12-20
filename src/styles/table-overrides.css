@@ -14,11 +14,3 @@
 .orcher-compact-table .rt-TableRow {
   height: 34px !important;
 }
-
-.orcher-compact-table {
-  border-radius: 0 !important;
-}
-
-.orcher-compact-table .rt-TableRootTable {
-  border-radius: 0 !important;
-}
