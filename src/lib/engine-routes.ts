@@ -17,6 +17,7 @@ import {
   deleteNamespace,
   deleteSchedule,
   deprecateNamespace,
+  countExecutions,
   getExecutionJournal,
   getExecutionPending,
   getTaskQueue,
@@ -163,6 +164,19 @@ route('GET', '/api/workflows', (_req, _p, url) =>
       })),
       totalCount: result.total ?? 0,
     });
+  }),
+);
+
+route('GET', '/api/workflows/counts', (_req, _p, url) =>
+  attempt('Failed to count workflows', async () => {
+    const counts = await countExecutions({ namespace: url.searchParams.get('namespace') ?? undefined });
+    // As the dashboard names statuses: lower case, and "canceled"
+    const byStatus: Record<string, number> = {};
+    for (const [status, n] of Object.entries(counts.byStatus ?? {})) {
+      const name = status.toLowerCase() === 'cancelled' ? 'canceled' : status.toLowerCase();
+      byStatus[name] = (byStatus[name] ?? 0) + n;
+    }
+    return json({ total: counts.total ?? 0, byStatus });
   }),
 );
 

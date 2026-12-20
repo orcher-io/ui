@@ -10,13 +10,18 @@ import {
   PointElement,
   LineElement,
   BarElement,
-  ArcElement,
   Filler,
   Tooltip,
   Legend,
 } from 'chart.js';
-import { Line, Doughnut, Bar } from 'react-chartjs-2';
-import { useWorkflowList, resolveNamespace, type WorkflowListItem } from '../../../hooks/use-orcher-api';
+import { Line, Bar } from 'react-chartjs-2';
+import {
+  useWorkflowList,
+  useWorkflowCounts,
+  useWorkflowPage,
+  resolveNamespace,
+  type WorkflowListItem,
+} from '../../../hooks/use-orcher-api';
 import { useGlobalNamespace } from '../../../contexts/namespace-context';
 import { PartialListNotice } from '@/components/partial-list-notice';
 
@@ -27,7 +32,6 @@ ChartJS.register(
   PointElement,
   LineElement,
   BarElement,
-  ArcElement,
   Filler,
   Tooltip,
   Legend,
@@ -103,15 +107,19 @@ function StatCard({
 // DATA HELPERS
 // ============================================================================
 
-function computeStats(workflows: WorkflowListItem[]) {
-  const total = workflows.length;
-  const running = workflows.filter((w) => w.status === 'running' || w.status === 'pending').length;
-  const completed = workflows.filter((w) => w.status === 'completed').length;
-  const failed = workflows.filter((w) => w.status === 'failed').length;
+/** The headline numbers, from the engine's counts over every run */
+function computeStats(byStatus: Record<string, number>, total: number) {
+  const running = (byStatus.running ?? 0) + (byStatus.pending ?? 0);
+  const completed = byStatus.completed ?? 0;
+  const failed = byStatus.failed ?? 0;
   const successRate = completed + failed > 0 ? Math.round((completed / (completed + failed)) * 100) : 0;
+  return { total, running, completed, failed, successRate };
+}
+
+/** The mean duration of the runs loaded, which may be only the latest ones */
+function averageDuration(workflows: WorkflowListItem[]) {
   const durations = workflows.filter((w) => w.durationMs && w.durationMs > 0).map((w) => w.durationMs!);
-  const avgDuration = durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : 0;
-  return { total, running, completed, failed, successRate, avgDuration };
+  return durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : 0;
 }
 
 function formatDuration(ms: number): string {
@@ -121,13 +129,36 @@ function formatDuration(ms: number): string {
   return `${(ms / 3_600_000).toFixed(1)}h`;
 }
 
-function computeStatusDistribution(workflows: WorkflowListItem[]) {
-  const counts: Record<string, number> = {};
-  for (const w of workflows) {
-    const s = w.status === 'cancelled' ? 'canceled' : w.status;
-    counts[s] = (counts[s] ?? 0) + 1;
-  }
-  return counts;
+/** Each status the dashboard shows, in this order, with its badge colour */
+const STATUSES: { name: string; color: string }[] = [
+  { name: 'running', color: 'blue' },
+  { name: 'waiting', color: 'blue' },
+  { name: 'pending', color: 'gray' },
+  { name: 'queued', color: 'gray' },
+  { name: 'retrying', color: 'orange' },
+  { name: 'completed', color: 'green' },
+  { name: 'failed', color: 'red' },
+  { name: 'timed_out', color: 'red' },
+  { name: 'canceled', color: 'orange' },
+  { name: 'terminated', color: 'orange' },
+  { name: 'reset', color: 'gray' },
+  { name: 'restarted_fresh', color: 'gray' },
+];
+
+/** Status rows with at least one run, in STATUSES order, any other status after them */
+function statusRows(byStatus: Record<string, number>) {
+  const known = STATUSES.filter((s) => (byStatus[s.name] ?? 0) > 0).map((s) => ({ ...s, count: byStatus[s.name] }));
+  const other = Object.entries(byStatus)
+    .filter(([name, n]) => n > 0 && !STATUSES.some((s) => s.name === name))
+    .map(([name, count]) => ({ name, color: 'gray', count }));
+  return [...known, ...other];
+}
+
+/** A Radix colour step as the page's theme defines it, for the canvas, which can't read CSS variables */
+function themeColor(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback;
+  const root = document.querySelector('.radix-themes') ?? document.documentElement;
+  return getComputedStyle(root).getPropertyValue(name).trim() || fallback;
 }
 
 const MINUTE = 60_000;
@@ -192,13 +223,6 @@ function computeWorkflowTypeDist(workflows: WorkflowListItem[]) {
     .slice(0, 20);
 }
 
-function getRecentFailures(workflows: WorkflowListItem[]) {
-  return workflows
-    .filter((w) => w.status === 'failed')
-    .sort((a, b) => (new Date(b.startedAt ?? 0).getTime()) - (new Date(a.startedAt ?? 0).getTime()))
-    .slice(0, 5);
-}
-
 function timeAgo(dateStr?: string): string {
   if (!dateStr) return '\u2014';
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -218,11 +242,23 @@ export function WorkflowsOverview() {
     resolveNamespace('all', globalNamespace),
   );
 
-  const stats = useMemo(() => computeStats(workflows), [workflows]);
-  const statusDist = useMemo(() => computeStatusDistribution(workflows), [workflows]);
+  const namespace = resolveNamespace('all', globalNamespace);
+  // Counts and the latest failures come from the engine, over every run; the
+  // charts below them from the runs loaded, which may be only the latest
+  const { counts, refresh: refreshCounts } = useWorkflowCounts(namespace);
+  const { workflows: recentFailures, refresh: refreshFailures } = useWorkflowPage({
+    namespace,
+    status: 'failed',
+    page: 0,
+    pageSize: 5,
+  });
+
+  const byStatus = useMemo(() => counts?.byStatus ?? {}, [counts]);
+  const stats = useMemo(() => computeStats(byStatus, counts?.total ?? total), [byStatus, counts, total]);
+  const avgDuration = useMemo(() => averageDuration(workflows), [workflows]);
+  const statuses = useMemo(() => statusRows(byStatus), [byStatus]);
   const timeline = useMemo(() => computeTimelineData(workflows), [workflows]);
   const typeDist = useMemo(() => computeWorkflowTypeDist(workflows), [workflows]);
-  const recentFailures = useMemo(() => getRecentFailures(workflows), [workflows]);
 
   if (loading) {
     return (
@@ -232,42 +268,43 @@ export function WorkflowsOverview() {
     );
   }
 
-  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={refresh} />;
+  if (failure && workflows.length === 0) return <ViewError error={failure} onRetry={() => { refresh(); refreshCounts(); refreshFailures(); }} />;
 
   // ---- Chart.js data objects ----
 
+  const green = themeColor('--green-9', '#30a46c');
+  const red = themeColor('--red-9', '#e5484d');
   const lineData = {
     labels: timeline.labels,
     datasets: [
       {
         label: 'Completed',
         data: timeline.completed,
-        borderColor: '#60a5fa',
-        backgroundColor: 'rgba(96, 165, 250, 0.08)',
-        fill: true,
-        tension: 0.4,
-        borderWidth: 1.5,
+        borderColor: green,
+        backgroundColor: 'transparent',
+        fill: false,
+        // Straight between buckets: a curve shows values that were never there
+        tension: 0,
+        borderWidth: 2,
         pointRadius: 0,
         pointHitRadius: 10,
-        pointHoverRadius: 3,
-        pointHoverBackgroundColor: '#60a5fa',
-        pointHoverBorderColor: '#18181b',
-        pointHoverBorderWidth: 2,
+        pointHoverRadius: 4,
+        pointHoverBackgroundColor: green,
       },
       {
         label: 'Failed',
         data: timeline.failed,
-        borderColor: '#71717a',
-        backgroundColor: 'rgba(113, 113, 122, 0.04)',
-        fill: true,
-        tension: 0.4,
-        borderWidth: 1,
+        borderColor: red,
+        backgroundColor: 'transparent',
+        fill: false,
+        tension: 0,
+        borderWidth: 2,
+        // Dashed as well as red, so the two lines differ without colour
+        borderDash: [4, 3],
         pointRadius: 0,
         pointHitRadius: 10,
-        pointHoverRadius: 3,
-        pointHoverBackgroundColor: '#71717a',
-        pointHoverBorderColor: '#18181b',
-        pointHoverBorderWidth: 2,
+        pointHoverRadius: 4,
+        pointHoverBackgroundColor: red,
       },
     ],
   };
@@ -291,39 +328,6 @@ export function WorkflowsOverview() {
     },
     plugins: {
       legend: { position: 'bottom' as const },
-    },
-  };
-
-  const statusLabels = Object.keys(statusDist).map((s) => s.charAt(0).toUpperCase() + s.slice(1));
-  const statusValues = Object.values(statusDist);
-  const statusColors = ['#e4e4e7', '#a1a1aa', '#71717a', '#52525b', '#3f3f46'];
-
-  const doughnutData = {
-    labels: statusLabels,
-    datasets: [
-      {
-        data: statusValues,
-        backgroundColor: statusColors.slice(0, statusLabels.length),
-        borderWidth: 0,
-        hoverBorderWidth: 2,
-        hoverBorderColor: '#fafafa',
-        hoverOffset: 4,
-      },
-    ],
-  };
-
-  const doughnutOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '65%',
-    interaction: {
-      mode: 'nearest' as const,
-      intersect: true,
-    },
-    plugins: {
-      legend: {
-        position: 'bottom' as const,
-      },
     },
   };
 
@@ -370,7 +374,7 @@ export function WorkflowsOverview() {
       <Box p="4" style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
         <Flex align="center" justify="between" mb="4">
-          <Heading size="5">Workflow Overview <Text size="1" color="gray">(Chart.js)</Text></Heading>
+          <Heading size="5">Workflow Overview</Heading>
           <Badge variant="soft" color="gray">{stats.total} total</Badge>
         </Flex>
 
@@ -381,7 +385,11 @@ export function WorkflowsOverview() {
           <StatCard label="Completed" value={stats.completed} />
           <StatCard label="Failed" value={stats.failed} />
           <StatCard label="Success Rate" value={`${stats.successRate}%`} subtitle={`${stats.completed} of ${stats.completed + stats.failed}`} />
-          <StatCard label="Avg Duration" value={formatDuration(stats.avgDuration)} />
+          <StatCard
+            label="Avg Duration"
+            value={formatDuration(avgDuration)}
+            subtitle={workflows.length < stats.total ? `latest ${workflows.length.toLocaleString()} runs` : undefined}
+          />
         </Flex>
 
         {/* Charts Row */}
@@ -398,15 +406,41 @@ export function WorkflowsOverview() {
             </Box>
           </Card>
 
-          {/* Status Distribution — Doughnut */}
+          {/* Status Distribution: every run, counted by the engine */}
           <Card style={{ flex: 1, minWidth: 260, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
             <Box p="3">
               <Text size="2" weight="medium" mb="3" style={{ display: 'block' }}>
                 Status Distribution
               </Text>
-              <Box style={{ height: 220, position: 'relative' }}>
-                <Doughnut data={doughnutData} options={doughnutOptions} />
-              </Box>
+              <Flex direction="column" gap="2" role="list" aria-label="Runs by status">
+                {statuses.length === 0 ? (
+                  <Text size="2" color="gray">No runs yet</Text>
+                ) : (
+                  statuses.map((row) => (
+                    <Box key={row.name} role="listitem">
+                      <Flex justify="between" align="baseline">
+                        <Text size="2" style={{ color: 'var(--gray-12)' }}>
+                          {row.name.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())}
+                        </Text>
+                        <Text size="2" style={{ color: 'var(--gray-11)', fontVariantNumeric: 'tabular-nums' }}>
+                          {row.count.toLocaleString()}
+                          <Text size="1" color="gray"> · {Math.round((row.count / Math.max(stats.total, 1)) * 100)}%</Text>
+                        </Text>
+                      </Flex>
+                      <Box style={{ height: 4, marginTop: 4, background: 'var(--gray-a3)', borderRadius: 2 }}>
+                        <Box
+                          style={{
+                            height: '100%',
+                            width: `${(row.count / Math.max(stats.total, 1)) * 100}%`,
+                            background: `var(--${row.color}-9)`,
+                            borderRadius: 2,
+                          }}
+                        />
+                      </Box>
+                    </Box>
+                  ))
+                )}
+              </Flex>
             </Box>
           </Card>
         </Flex>

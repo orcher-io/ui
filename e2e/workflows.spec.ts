@@ -8,13 +8,14 @@ async function openWorkflowList(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
 }
 
-test('the overview counts the seeded runs', async ({ page }) => {
+test('a first visit opens on the overview, which counts the seeded runs', async ({ page }) => {
   await openDashboard(page);
-  await openView(page, 'Workflows');
-  await page.getByText('Overview', { exact: true }).click();
+  await expect(page.getByText('Welcome to Orcher')).toHaveCount(0);
   // The labels are capitalised by their style, not in the text
   await expect(page.getByText('Total', { exact: true }).locator('..')).toContainText('38');
   await expect(page.getByText('Failed', { exact: true }).first().locator('..')).toContainText('5');
+  const statuses = page.getByRole('list', { name: 'Runs by status' });
+  await expect(statuses.getByRole('listitem').filter({ hasText: 'Failed' })).toContainText('5');
 });
 
 test('search finds a run by its workflow id', async ({ page }) => {

@@ -258,6 +258,19 @@ export async function listExecutions(options: {
   return gatewayFetch(`/executions${qs ? '?' + qs : ''}`);
 }
 
+/** How many runs there are, in all and per status (`RUNNING`, `COMPLETED`, ...) */
+export interface ExecutionCounts {
+  total: number;
+  byStatus: Record<string, number>;
+}
+
+export async function countExecutions(options: { namespace?: string } = {}): Promise<ExecutionCounts> {
+  const params = new URLSearchParams();
+  if (options.namespace) params.set('namespace', options.namespace);
+  const qs = params.toString();
+  return gatewayFetch(`/executions/counts${qs ? '?' + qs : ''}`);
+}
+
 export async function getExecutionStatus(
   executionId: string,
 ): Promise<ExecutionStatusResponse> {

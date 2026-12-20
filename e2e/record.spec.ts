@@ -20,7 +20,8 @@ test('every view', async ({ page }) => {
   await page.getByRole('region', { name: 'Executions' }).getByRole('button', { name: 'Next' }).click();
   await page.waitForLoadState('networkidle');
   await openView(page, 'Workflows');
-  for (const item of ['Overview', 'All Workflows', 'Timelines']) {
+  // The overview opened on its own when the dashboard loaded
+  for (const item of ['All Workflows', 'Timelines']) {
     await page.getByText(item, { exact: true }).click();
     await page.waitForLoadState('networkidle');
   }
