@@ -18,6 +18,8 @@ import {
   deleteSchedule,
   deprecateNamespace,
   getExecutionJournal,
+  getExecutionPending,
+  getTaskQueue,
   getExecutionLogs,
   getCurrentRelease,
   getExecutionStatus,
@@ -181,6 +183,19 @@ route('GET', '/api/workflows/:id', (_req, { id }) =>
       refusal: result.refusal,
     });
   }),
+);
+
+route('GET', '/api/workflows/:id/pending', (_req, { id }) =>
+  attempt('Failed to get what the run waits on', async () => {
+    const pending = await getExecutionPending(id);
+    return json({ timers: pending.timers ?? [], tasks: pending.tasks ?? [] });
+  }),
+);
+
+route('GET', '/api/task-queues/:name', (_req, { name }, url) =>
+  attempt('Failed to get the task queue', async () =>
+    json(await getTaskQueue(decodeURIComponent(name), url.searchParams.get('namespace') || 'default')),
+  ),
 );
 
 route('GET', '/api/workflows/:id/journal', (_req, { id }) =>

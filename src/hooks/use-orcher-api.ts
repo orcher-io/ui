@@ -6,11 +6,14 @@ import { apiError, isUnreachable, toApiError, type ApiError } from '@/lib/api-er
 import { useRefreshOnReconnect } from '@/lib/engine-connection';
 import type {
   ActivationRefusal,
+  PendingTask,
+  PendingTimer,
   ReleaseCheckReport as Report,
+  TaskQueueInfo,
   WaitingRelease as Waiting,
 } from '@/lib/gateway-client';
 
-export type { ActivationRefusal };
+export type { ActivationRefusal, PendingTask, PendingTimer, TaskQueueInfo };
 
 // ============================================================================
 // Types
@@ -208,6 +211,61 @@ export function useWorkflowStatus(workflowId: string) {
   useRefreshOnReconnect(refresh);
 
   return { status, loading, error: failure?.message ?? null, failure, refresh };
+}
+
+/**
+ * What a run waits on: its timers that have not fired and its unfinished
+ * tasks. Asked only while `active`: a finished run waits on nothing.
+ */
+export function usePending(workflowId: string, active: boolean) {
+  const [timers, setTimers] = useState<PendingTimer[]>([]);
+  const [tasks, setTasks] = useState<PendingTask[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!workflowId || !active) return;
+    try {
+      const res = await apiFetch(`/api/workflows/${workflowId}/pending`);
+      if (!res.ok) throw await apiError(res);
+      const data = await res.json();
+      setTimers(data.timers ?? []);
+      setTasks(data.tasks ?? []);
+      setFailure(null);
+    } catch (err) {
+      setFailure(toApiError(err));
+    } finally {
+      setLoaded(true);
+    }
+  }, [workflowId, active]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { timers, tasks, loaded, failure, refresh };
+}
+
+/** Who polls the task queue `name`, and what waits on it; asked only while `active` */
+export function useTaskQueue(name: string, namespace: string, active: boolean) {
+  const [queue, setQueue] = useState<TaskQueueInfo | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!name || !active) return;
+    try {
+      const query = new URLSearchParams({ namespace: namespace || 'default' });
+      const res = await apiFetch(`/api/task-queues/${encodeURIComponent(name)}?${query}`);
+      if (!res.ok) throw await apiError(res);
+      setQueue(await res.json());
+    } catch {
+      // An engine without the endpoint: say nothing about the queue
+      setQueue(null);
+    }
+  }, [name, namespace, active]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { queue, refresh };
 }
 
 export function useJournal(workflowId: string, executionId: string) {

@@ -36,3 +36,4 @@ yarn-error.log*
 /playwright-report/
 /test-results/
 /preview/
+/.next-preview/

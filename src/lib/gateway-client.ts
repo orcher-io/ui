@@ -264,6 +264,73 @@ export async function getExecutionStatus(
   return gatewayFetch(`/executions/${executionId}/status`);
 }
 
+/** A timer of a run that has not fired yet */
+export interface PendingTimer {
+  /** fire_timer (one the workflow started), timeout_step, timeout_task, retry_step or schedule_to_start_timeout */
+  kind: string;
+  /** The name the workflow gave it */
+  name?: string;
+  firesAt: string;
+}
+
+/** A task of a run that has not finished */
+export interface PendingTask {
+  taskId: string;
+  taskType: string;
+  taskQueue: string;
+  /** scheduled (waiting for a worker) or started (a worker has it) */
+  status: string;
+  attempt: number;
+  scheduledAt?: string;
+  startedAt?: string;
+  /** The worker that has it */
+  serviceIdentity?: string;
+}
+
+/** What a run waits on: both lists are empty once it has finished */
+export interface ExecutionPending {
+  executionId: string;
+  status: string;
+  timers: PendingTimer[];
+  tasks: PendingTask[];
+}
+
+/** A worker process that polled a task queue lately */
+export interface QueuePoller {
+  /** workflow (takes runs' next steps) or task (takes tasks) */
+  kind: 'workflow' | 'task' | string;
+  workerInstanceId: string;
+  identity: string;
+  lastSeen: string;
+}
+
+/** How much of a queue waits to be taken; `capped` when the count stopped at its limit */
+export interface QueueBacklogPart {
+  waiting: number;
+  capped: boolean;
+}
+
+/** Who polls a task queue, and what waits on it */
+export interface TaskQueueInfo {
+  taskQueue: string;
+  namespace: string;
+  /** Worker processes that polled it in the last minute */
+  pollers: QueuePoller[];
+  backlog: {
+    workflowActivations: QueueBacklogPart & { oldestSubmittedAt: string | null };
+    tasks: QueueBacklogPart & { oldestCreatedAt: string | null };
+  };
+}
+
+export async function getTaskQueue(name: string, namespace: string): Promise<TaskQueueInfo> {
+  const query = new URLSearchParams({ namespace });
+  return gatewayFetch(`/task-queues/${encodeURIComponent(name)}?${query}`);
+}
+
+export async function getExecutionPending(executionId: string): Promise<ExecutionPending> {
+  return gatewayFetch(`/executions/${executionId}/pending`);
+}
+
 /**
  * Reset an execution to a journal entry: the engine keeps the entries up to
  * and including it and runs the workflow again from there, as a new execution.

@@ -41,3 +41,26 @@ test('a run on a queue no worker polls shows as running, with no start', async (
   await expect(page.getByText('nobody-polls').last()).toBeVisible();
   await expect(page.getByText('RUNNING', { exact: true })).toBeVisible();
 });
+
+test('a run on a queue no worker polls says no worker has taken it', async ({ page }) => {
+  await openWorkflowList(page);
+  await page.getByRole('cell', { name: 'stuck-0', exact: true }).click();
+  await expect(page.getByRole('status', { name: 'What this run waits on' })).toContainText(
+    'Not started yet: no worker has taken it from queue nobody-polls, and no worker has polled that queue in the last minute.',
+  );
+});
+
+test('a run on a timer says when the timer fires', async ({ page }) => {
+  await openWorkflowList(page);
+  await page.getByRole('cell', { name: 'waiting-0', exact: true }).click();
+  await expect(page.getByRole('status', { name: 'What this run waits on' })).toContainText(
+    /Timer timer-0 fires in \d/,
+  );
+});
+
+test('a finished run waits on nothing', async ({ page }) => {
+  await openWorkflowList(page);
+  await page.getByRole('cell', { name: 'refund-0', exact: true }).click();
+  await expect(page.getByText('FAILED', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'What this run waits on' })).toHaveCount(0);
+});
