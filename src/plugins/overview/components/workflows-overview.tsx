@@ -25,6 +25,18 @@ import {
 } from '../../../hooks/use-orcher-api';
 import { useGlobalNamespace } from '../../../contexts/namespace-context';
 import { PartialListNotice } from '@/components/partial-list-notice';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Layers,
+  ListChecks,
+  LoaderCircle,
+  TrendingUp,
+  Timer,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 
 // Register Chart.js components
 ChartJS.register(
@@ -71,36 +83,78 @@ function fmt(v: string | number): string {
   return v;
 }
 
+/** The look every panel on the page shares: raised a little off the page */
+const PANEL: React.CSSProperties = {
+  background: 'var(--color-panel-solid)',
+  border: 'none',
+  borderRadius: 12,
+  boxShadow: '0 1px 2px var(--gray-a3), 0 4px 12px var(--gray-a2)',
+};
+
+/** A small rounded tile holding an icon, tinted in a Radix colour */
+function IconTile({ icon: Icon, color, size = 28 }: { icon: LucideIcon; color: string; size?: number }) {
+  return (
+    <Flex
+      align="center"
+      justify="center"
+      aria-hidden
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        borderRadius: 8,
+        background: `var(--${color}-a3)`,
+        color: `var(--${color}-11)`,
+      }}
+    >
+      <Icon size={Math.round(size * 0.57)} strokeWidth={2} />
+    </Flex>
+  );
+}
+
 function StatCard({
   label,
   value,
   subtitle,
+  icon,
+  color,
 }: {
   label: string;
   value: string | number;
   subtitle?: string;
+  icon: LucideIcon;
+  color: string;
 }) {
   return (
-    <Card
-      style={{
-        flex: 1,
-        minWidth: 120,
-        background: 'var(--gray-2)',
-        border: 'none',
-        boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)',
-        padding: '8px 12px',
-      }}
-    >
-      <Flex direction="column" gap="0">
-        <Text style={{ fontSize: 10, color: 'var(--gray-9)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          {label}
-        </Text>
-        <Text size="5" weight="bold" style={{ lineHeight: 1.2, color: 'var(--gray-12)' }}>
-          {fmt(value)}
-        </Text>
-        {subtitle && <Text style={{ fontSize: 10, color: 'var(--gray-8)', marginTop: 1 }}>{subtitle}</Text>}
+    <Card style={{ ...PANEL, flex: 1, minWidth: 150, padding: '14px 16px' }}>
+      <Flex align="start" justify="between" gap="3">
+        <Flex direction="column" gap="1">
+          <Text size="1" style={{ color: 'var(--gray-11)' }}>
+            {label}
+          </Text>
+          <Text weight="bold" style={{ fontSize: 22, lineHeight: 1.15, color: 'var(--gray-12)', fontVariantNumeric: 'tabular-nums' }}>
+            {fmt(value)}
+          </Text>
+          {subtitle && <Text size="1" style={{ color: 'var(--gray-10)' }}>{subtitle}</Text>}
+        </Flex>
+        <IconTile icon={icon} color={color} />
       </Flex>
     </Card>
+  );
+}
+
+/** A panel's title row: an icon, the title, and anything to its right */
+function PanelHeader({ icon, color, title, children }: { icon: LucideIcon; color: string; title: string; children?: React.ReactNode }) {
+  return (
+    <Flex align="center" justify="between" gap="3" mb="3">
+      <Flex align="center" gap="2">
+        <IconTile icon={icon} color={color} size={24} />
+        <Text size="2" weight="medium">
+          {title}
+        </Text>
+      </Flex>
+      {children}
+    </Flex>
   );
 }
 
@@ -394,11 +448,12 @@ export function WorkflowsOverview() {
       {
         label: 'Executions',
         data: typeValues,
-        backgroundColor: '#a1a1aa',
-        borderRadius: 0,
-        borderSkipped: false,
-        maxBarThickness: 24,
-        hoverBackgroundColor: '#d4d4d8',
+        backgroundColor: themeColor('--violet-9', '#6e56cf'),
+        // Rounded at the data end only, anchored square to the axis
+        borderRadius: 4,
+        borderSkipped: 'start' as const,
+        maxBarThickness: 18,
+        hoverBackgroundColor: themeColor('--violet-10', '#5b43bd'),
       },
     ],
   };
@@ -409,12 +464,15 @@ export function WorkflowsOverview() {
     indexAxis: 'y' as const,
     scales: {
       x: {
-        grid: { color: '#27272a' },
-        ticks: { precision: 0 },
+        grid: { color: grid },
+        border: { display: false },
+        ticks: { precision: 0, color: muted, font: { size: 10 } },
         beginAtZero: true,
       },
       y: {
         grid: { display: false },
+        border: { display: false },
+        ticks: { color: muted },
       },
     },
     plugins: {
@@ -428,19 +486,30 @@ export function WorkflowsOverview() {
       <Box p="4" style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
         <Flex align="center" justify="between" mb="4">
-          <Heading size="5">Workflow Overview</Heading>
-          <Badge variant="soft" color="gray">{stats.total} total</Badge>
+          <Flex direction="column" gap="1">
+            <Heading size="6">Workflow overview</Heading>
+            <Text size="2" color="gray">How your runs are doing, across every run the engine holds</Text>
+          </Flex>
+          <Badge variant="soft" color="gray" size="2">{stats.total.toLocaleString()} runs</Badge>
         </Flex>
 
         {/* KPI Cards */}
         <Flex gap="3" mb="5" wrap="wrap">
-          <StatCard label="Total" value={stats.total} />
-          <StatCard label="Running" value={stats.running} subtitle="Active now" />
-          <StatCard label="Completed" value={stats.completed} />
-          <StatCard label="Failed" value={stats.failed} />
-          <StatCard label="Success Rate" value={`${stats.successRate}%`} subtitle={`${stats.completed} of ${stats.completed + stats.failed}`} />
+          <StatCard label="Total" value={stats.total} icon={Activity} color="gray" />
+          <StatCard label="Running" value={stats.running} subtitle="Active now" icon={LoaderCircle} color="blue" />
+          <StatCard label="Completed" value={stats.completed} icon={CheckCircle2} color="green" />
+          <StatCard label="Failed" value={stats.failed} icon={XCircle} color="red" />
           <StatCard
-            label="Avg Duration"
+            label="Success rate"
+            value={`${stats.successRate}%`}
+            subtitle={`${stats.completed} of ${stats.completed + stats.failed}`}
+            icon={TrendingUp}
+            color="teal"
+          />
+          <StatCard
+            icon={Timer}
+            color="amber"
+            label="Avg duration"
             value={formatDuration(avgDuration)}
             subtitle={workflows.length < stats.total ? `latest ${workflows.length.toLocaleString()} runs` : undefined}
           />
@@ -449,18 +518,15 @@ export function WorkflowsOverview() {
         {/* Charts Row */}
         <Flex gap="4" mb="5" wrap="wrap">
           {/* Executions Over Time */}
-          <Card style={{ flex: 2, minWidth: 400, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Flex justify="between" align="baseline" mb="3" gap="3">
-                <Text size="2" weight="medium">
-                  Executions Over Time
-                </Text>
+          <Card style={{ ...PANEL, flex: 2, minWidth: 400 }}>
+            <Box p="4">
+              <PanelHeader icon={Activity} color="green" title="Executions over time">
                 {timeline.labels.length > 0 && (
                   <Text size="1" color="gray">
                     {windowCompleted} completed · {windowFailed} failed
                   </Text>
                 )}
-              </Flex>
+              </PanelHeader>
               <Box style={{ height: 220, position: 'relative' }}>
                 <Line data={lineData} options={lineOptions} plugins={[lineCrosshair]} />
               </Box>
@@ -468,11 +534,9 @@ export function WorkflowsOverview() {
           </Card>
 
           {/* Status Distribution: every run, counted by the engine */}
-          <Card style={{ flex: 1, minWidth: 260, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Text size="2" weight="medium" mb="3" style={{ display: 'block' }}>
-                Status Distribution
-              </Text>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 260 }}>
+            <Box p="4">
+              <PanelHeader icon={ListChecks} color="blue" title="Status distribution" />
               <Flex direction="column" gap="2" role="list" aria-label="Runs by status">
                 {statuses.length === 0 ? (
                   <Text size="2" color="gray">No runs yet</Text>
@@ -509,12 +573,11 @@ export function WorkflowsOverview() {
         {/* Bottom Row */}
         <Flex gap="4" wrap="wrap">
           {/* Workflow Types — Horizontal Bar */}
-          <Card style={{ flex: 1, minWidth: 350, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Flex align="center" justify="between" mb="3">
-                <Text size="2" weight="medium">Workflow Types</Text>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 350 }}>
+            <Box p="4">
+              <PanelHeader icon={Layers} color="violet" title="Workflow types">
                 <Badge variant="soft" color="gray">{typeDist.length}</Badge>
-              </Flex>
+              </PanelHeader>
               <Box style={{ maxHeight: 280, overflowY: 'auto' }}>
                 <Box style={{ height: Math.max(120, typeDist.length * 28), position: 'relative' }}>
                   <Bar data={barData} options={barOptions} />
@@ -524,12 +587,11 @@ export function WorkflowsOverview() {
           </Card>
 
           {/* Recent Failures */}
-          <Card style={{ flex: 1, minWidth: 350, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
-            <Box p="3">
-              <Flex align="center" justify="between" mb="3">
-                <Text size="2" weight="medium">Recent Failures</Text>
-                <Badge variant="soft" color="gray">{stats.failed}</Badge>
-              </Flex>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 350 }}>
+            <Box p="4">
+              <PanelHeader icon={AlertTriangle} color="red" title="Recent failures">
+                <Badge variant="soft" color="red">{stats.failed}</Badge>
+              </PanelHeader>
               {recentFailures.length === 0 ? (
                 <Flex align="center" justify="center" py="6">
                   <Text size="2" color="gray">No recent failures</Text>
@@ -544,19 +606,20 @@ export function WorkflowsOverview() {
                       py="2"
                       px="2"
                       style={{
-                        borderRadius: 0,
-                        border: 'none',
-                        boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)',
-                        background: 'var(--gray-1)',
+                        borderRadius: 8,
+                        background: 'var(--gray-a2)',
                       }}
                     >
+                      <Flex align="center" gap="3">
+                      <XCircle size={16} aria-hidden style={{ color: 'var(--red-11)', flexShrink: 0 }} />
                       <Flex direction="column" gap="1">
                         <Text size="2" weight="medium" style={{ color: 'var(--gray-12)' }}>
                           {wf.workflowType}
                         </Text>
                         <Text size="1" color="gray" style={{ fontFamily: 'monospace' }}>
-                          {wf.executionId.slice(0, 12)}...
+                          {wf.executionId.slice(0, 12)}…
                         </Text>
+                      </Flex>
                       </Flex>
                       <Text size="1" color="gray">{timeAgo(wf.startedAt)}</Text>
                     </Flex>
