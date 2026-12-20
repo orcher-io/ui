@@ -16,7 +16,9 @@ test('every view', async ({ page }) => {
   }
   // A worker, its runs and their second page, and its types
   await openView(page, 'Workers');
-  await page.getByRole('row').filter({ hasText: 'healthy' }).click();
+  // By its queue: its health can still read "unknown" while the list was
+  // loaded before its first heartbeats were counted
+  await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'e2e', exact: true }) }).click();
   await page.waitForLoadState('networkidle');
   await page.getByText('Next', { exact: true }).last().click();
   await page.waitForLoadState('networkidle');

@@ -29,7 +29,9 @@ test('workers shows the seed worker as healthy, with its queue and types', async
 
 test('a worker lists the runs on its task queue, and what it runs', async ({ page }) => {
   await openView(page, 'Workers');
-  await page.getByRole('row').filter({ hasText: 'healthy' }).click();
+  // By its queue: its health can still read "unknown" while the list was
+  // loaded before its first heartbeats were counted
+  await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'e2e', exact: true }) }).click();
   await expect(page.getByText('python', { exact: false }).first()).toBeVisible();
   // Every seeded run but stuck-0, which waits on a queue no worker polls
   await expect(page.getByText('37 runs')).toBeVisible();
