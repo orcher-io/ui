@@ -150,6 +150,34 @@ export async function checkEngineAccess(apiKey: string | null): Promise<'ok' | '
 // Types (matching gateway REST response models)
 // ============================================================================
 
+/**
+ * Workers are refusing a run's activations: their code does not replay its
+ * history, so each hands the activation back instead of failing the run. The
+ * run is blocked, not idle. Engines before issue #3 leave it out.
+ */
+export interface ActivationRefusal {
+  /** Where the code first disagrees with the history */
+  divergence: {
+    /** "task type", "order of steps", ...; "non-determinism" when the SDK reported it */
+    kind: string;
+    stepId?: string;
+    entryId?: number;
+    description: string;
+    /** What the history recorded */
+    expected?: string;
+    /** What the code issued */
+    actual?: string;
+  };
+  /** Refusals since the run last moved */
+  attempts: number;
+  firstRefusedAt: string;
+  lastRefusedAt: string;
+  /** The worker that refused last */
+  workerIdentity: string;
+  /** The release it declared */
+  versionId?: string;
+}
+
 export interface ExecutionSummary {
   executionId: string;
   /** The id the client chose. Engines before 0.7.6 leave it out */
@@ -162,6 +190,8 @@ export interface ExecutionSummary {
   durationMs?: number;
   namespace?: string;
   taskQueue?: string;
+  /** Set while workers refuse the run */
+  refusal?: ActivationRefusal;
   tags?: Record<string, string>;
 }
 
@@ -186,6 +216,8 @@ export interface ExecutionStatusResponse {
     message?: string;
   };
   error?: string;
+  /** Set while workers refuse the run */
+  refusal?: ActivationRefusal;
   tags?: Record<string, string>;
 }
 

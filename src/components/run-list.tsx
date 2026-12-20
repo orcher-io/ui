@@ -10,6 +10,7 @@ import { useDrawer } from '../contexts/drawer-context';
 import { getPageSize, getRefreshInterval } from '../hooks/use-settings';
 import { SearchableSelect } from './searchable-select';
 import { TableSkeleton } from './loading-skeleton';
+import { BlockedBadge } from './blocked-run';
 
 const PAGE_SIZE = getPageSize();
 /** How long typing must pause before the search is sent */
@@ -216,9 +217,13 @@ export function RunList({ title, onSelect }: RunListProps) {
                         </Text>
                       </Table.Cell>
                       <Table.Cell>
-                        <Badge color={STATUS_COLORS[run.status] ?? 'gray'} size="1" variant="soft">
-                          {run.status}
-                        </Badge>
+                        {run.refusal ? (
+                          <BlockedBadge refusal={run.refusal} />
+                        ) : (
+                          <Badge color={STATUS_COLORS[run.status] ?? 'gray'} size="1" variant="soft">
+                            {run.status}
+                          </Badge>
+                        )}
                       </Table.Cell>
                       <Table.Cell>
                         <Text size="2" color="gray">{run.taskQueue || '—'}</Text>

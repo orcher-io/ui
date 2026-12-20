@@ -157,6 +157,7 @@ route('GET', '/api/workflows', (_req, _p, url) =>
         namespace: exec.namespace ?? '',
         taskQueue: exec.taskQueue ?? '',
         durationMs: exec.durationMs,
+        refusal: exec.refusal,
       })),
       totalCount: result.total ?? 0,
     });
@@ -177,6 +178,7 @@ route('GET', '/api/workflows/:id', (_req, { id }) =>
       startedAt: result.startedAt,
       completedAt: result.completedAt,
       error: result.error,
+      refusal: result.refusal,
     });
   }),
 );
