@@ -101,6 +101,9 @@ function IconTile({ icon: Icon, color, size = 28 }: { icon: LucideIcon; color: s
         width: size,
         height: size,
         flexShrink: 0,
+        // Square is Orcher's shape for containers; small accents such as
+        // icon tiles and bars are rounded
+        borderRadius: 8,
         background: `var(--${color}-a3)`,
         color: `var(--${color}-11)`,
       }}
@@ -447,8 +450,9 @@ export function WorkflowsOverview() {
         label: 'Executions',
         data: typeValues,
         backgroundColor: themeColor('--violet-9', '#6e56cf'),
-        borderRadius: 0,
-        borderSkipped: false,
+        // Rounded at the data end only, anchored square to the axis
+        borderRadius: 4,
+        borderSkipped: 'start' as const,
         maxBarThickness: 18,
         hoverBackgroundColor: themeColor('--violet-10', '#5b43bd'),
       },
@@ -549,12 +553,13 @@ export function WorkflowsOverview() {
                           <Text size="1" color="gray"> · {Math.round((row.count / Math.max(stats.total, 1)) * 100)}%</Text>
                         </Text>
                       </Flex>
-                      <Box style={{ height: 4, marginTop: 4, background: 'var(--gray-a3)' }}>
+                      <Box style={{ height: 4, marginTop: 4, background: 'var(--gray-a3)', borderRadius: 2 }}>
                         <Box
                           style={{
                             height: '100%',
                             width: `${(row.count / Math.max(stats.total, 1)) * 100}%`,
                             background: `var(--${row.color}-9)`,
+                            borderRadius: 2,
                           }}
                         />
                       </Box>
