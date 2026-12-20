@@ -47,6 +47,12 @@ jobs:
       - name: Preview build
         if: success()
         run: pnpm preview:build
+      - name: Browser tests on the preview
+        # The same tests, with no engine: what a reviewer clicks in the preview answers
+        run: |
+          python -m http.server 4100 -d preview/site > /dev/null 2>&1 &
+          npx --yes wait-on@8.0.3 --timeout 30000 http://localhost:4100
+          ORCHER_UI_URL=http://localhost:4100 ORCHER_E2E_REPORT=playwright-report/preview pnpm exec playwright test e2e/views.spec.ts e2e/workflows.spec.ts --output test-results/preview
 
       - name: Report
         if: always()
@@ -65,5 +71,5 @@ jobs:
       - name: Engine and worker logs
         if: failure()
         run: |
-          docker compose -f e2e/docker-compose.yml logs orcher | tail -200
-          tail -100 "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/dashboard.log"
+          docker compose -f e2e/docker-compose.yml logs orcher | tail -n 200
+          tail -n 100 "$RUNNER_TEMP/worker.log" "$RUNNER_TEMP/dashboard.log"

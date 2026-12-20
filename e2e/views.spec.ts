@@ -11,10 +11,12 @@ test('namespaces lists the default namespace', async ({ page }) => {
   await expect(page.getByRole('cell', { name: 'default', exact: true })).toBeVisible();
 });
 
-test('executions lists every run, five of them running', async ({ page }) => {
+test('executions lists every run, and its search asks the engine', async ({ page }) => {
   await openView(page, 'Executions');
-  await expect(page.getByText('5 running')).toBeVisible();
-  await expect(page.getByText(/38 executions/)).toBeVisible();
+  await expect(page.getByText(/of 38 runs/)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Search runs' }).fill('stuck');
+  await expect(page.getByRole('cell', { name: 'stuck-0', exact: true })).toBeVisible();
+  await expect(page.getByText('1–1 of 1 runs')).toBeVisible();
 });
 
 test('workers shows the seed worker as healthy', async ({ page }) => {
