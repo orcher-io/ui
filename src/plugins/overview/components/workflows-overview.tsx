@@ -14,6 +14,7 @@ import {
   Tooltip,
   Legend,
 } from 'chart.js';
+import type { Plugin, ScriptableContext } from 'chart.js';
 import { Line, Bar } from 'react-chartjs-2';
 import {
   useWorkflowList,
@@ -161,6 +162,44 @@ function themeColor(name: string, fallback: string): string {
   return getComputedStyle(root).getPropertyValue(name).trim() || fallback;
 }
 
+/**
+ * A vertical line through the hovered point, as stock charts draw, so the
+ * reader can follow a moment across both lines. Drawn under the lines.
+ */
+function crosshair(color: string): Plugin<'line'> {
+  return {
+    id: 'crosshair',
+    beforeDatasetsDraw(chart) {
+      const active = chart.tooltip?.getActiveElements() ?? [];
+      if (active.length === 0) return;
+      const x = active[0].element.x;
+      const { top, bottom } = chart.chartArea;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([3, 3]);
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
+}
+
+/** A fill that fades from `color` at the top of the plot to nothing at its base */
+function fadeFill(color: string) {
+  return ({ chart }: ScriptableContext<'line'>) => {
+    const area = chart.chartArea;
+    if (!area) return 'transparent';
+    const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    return gradient;
+  };
+}
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -274,6 +313,18 @@ export function WorkflowsOverview() {
 
   const green = themeColor('--green-9', '#30a46c');
   const red = themeColor('--red-9', '#e5484d');
+  const muted = themeColor('--gray-10', '#8b8d98');
+  const grid = themeColor('--gray-a3', 'rgba(0, 0, 0, 0.06)');
+  const surface = themeColor('--color-panel-solid', '#ffffff');
+  const point = (color: string) => ({
+    pointRadius: 0,
+    pointHitRadius: 10,
+    pointHoverRadius: 5,
+    pointHoverBackgroundColor: color,
+    // A ring in the surface colour lifts the hovered point off the line
+    pointHoverBorderColor: surface,
+    pointHoverBorderWidth: 2,
+  });
   const lineData = {
     labels: timeline.labels,
     datasets: [
@@ -281,30 +332,25 @@ export function WorkflowsOverview() {
         label: 'Completed',
         data: timeline.completed,
         borderColor: green,
-        backgroundColor: 'transparent',
-        fill: false,
+        // The area under the line fades out, as on a stock chart
+        backgroundColor: fadeFill(themeColor('--green-a5', 'rgba(48, 164, 108, 0.3)')),
+        fill: 'origin' as const,
         // Straight between buckets: a curve shows values that were never there
         tension: 0,
         borderWidth: 2,
-        pointRadius: 0,
-        pointHitRadius: 10,
-        pointHoverRadius: 4,
-        pointHoverBackgroundColor: green,
+        ...point(green),
       },
       {
         label: 'Failed',
         data: timeline.failed,
         borderColor: red,
-        backgroundColor: 'transparent',
-        fill: false,
+        backgroundColor: fadeFill(themeColor('--red-a4', 'rgba(229, 72, 77, 0.2)')),
+        fill: 'origin' as const,
         tension: 0,
         borderWidth: 2,
         // Dashed as well as red, so the two lines differ without colour
         borderDash: [4, 3],
-        pointRadius: 0,
-        pointHitRadius: 10,
-        pointHoverRadius: 4,
-        pointHoverBackgroundColor: red,
+        ...point(red),
       },
     ],
   };
@@ -317,19 +363,25 @@ export function WorkflowsOverview() {
       x: {
         grid: { display: false },
         border: { display: false },
-        ticks: { maxRotation: 0, color: '#3f3f46', font: { size: 10 }, maxTicksLimit: 8 },
+        ticks: { maxRotation: 0, color: muted, font: { size: 10 }, maxTicksLimit: 8 },
       },
       y: {
-        grid: { color: 'rgba(255,255,255,0.04)' },
+        // The scale on the right, as stock charts put it
+        position: 'right' as const,
+        grid: { color: grid },
         border: { display: false },
-        ticks: { color: '#3f3f46', font: { size: 10 }, precision: 0 },
+        ticks: { color: muted, font: { size: 10 }, precision: 0, maxTicksLimit: 5 },
         beginAtZero: true,
       },
     },
     plugins: {
       legend: { position: 'bottom' as const },
+      tooltip: { usePointStyle: true },
     },
   };
+  const lineCrosshair = crosshair(muted);
+  const windowCompleted = timeline.completed.reduce((a, b) => a + b, 0);
+  const windowFailed = timeline.failed.reduce((a, b) => a + b, 0);
 
   const typeLabels = typeDist.map(([name]) => name);
   const typeValues = typeDist.map(([, count]) => count);
@@ -397,11 +449,18 @@ export function WorkflowsOverview() {
           {/* Executions Over Time */}
           <Card style={{ flex: 2, minWidth: 400, background: 'var(--gray-2)', border: 'none', boxShadow: 'inset 0 0 0 0.5px var(--gray-a3)' }}>
             <Box p="3">
-              <Text size="2" weight="medium" mb="3" style={{ display: 'block' }}>
-                Executions Over Time
-              </Text>
+              <Flex justify="between" align="baseline" mb="3" gap="3">
+                <Text size="2" weight="medium">
+                  Executions Over Time
+                </Text>
+                {timeline.labels.length > 0 && (
+                  <Text size="1" color="gray">
+                    {windowCompleted} completed · {windowFailed} failed
+                  </Text>
+                )}
+              </Flex>
               <Box style={{ height: 220, position: 'relative' }}>
-                <Line data={lineData} options={lineOptions} />
+                <Line data={lineData} options={lineOptions} plugins={[lineCrosshair]} />
               </Box>
             </Box>
           </Card>
