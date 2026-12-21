@@ -996,3 +996,109 @@ export function promotionBlockers(versionId: string, check: Report | null): stri
   }
   return blockers;
 }
+
+// ============================================================================
+// Engine: status and API keys
+// ============================================================================
+
+export interface EngineStatus {
+  name?: string;
+  version?: string;
+  uptimeSeconds?: number;
+  status?: string;
+  components: { name: string; status: string }[];
+}
+
+/** The engine's version, uptime and the health of its parts */
+export function useEngineStatus() {
+  const [engine, setEngine] = useState<EngineStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setFailure(null);
+    try {
+      const [infoRes, statusRes] = await Promise.all([apiFetch('/api/system/info'), apiFetch('/api/system/status')]);
+      if (!infoRes.ok) throw await apiError(infoRes);
+      if (!statusRes.ok) throw await apiError(statusRes);
+      const info = await infoRes.json();
+      const status = await statusRes.json();
+      setEngine({
+        name: info.name,
+        version: info.version,
+        uptimeSeconds: info.uptime_seconds,
+        status: status.status,
+        components: status.components ?? [],
+      });
+    } catch (err) {
+      setFailure(toApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { engine, loading, failure, refresh };
+}
+
+export interface ApiKeyItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  keyPrefix: string;
+  scopes: string[];
+  isActive: boolean;
+  createdBy?: string | null;
+  createdAt: string;
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
+}
+
+/** The engine's API keys, newest first */
+export function useApiKeys() {
+  const [keys, setKeys] = useState<ApiKeyItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setFailure(null);
+    try {
+      const res = await apiFetch('/api/api-keys');
+      if (!res.ok) throw await apiError(res);
+      const data = await res.json();
+      const listed: ApiKeyItem[] = data.keys ?? [];
+      setKeys([...listed].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    } catch (err) {
+      setFailure(toApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useRefreshOnReconnect(refresh);
+
+  return { keys, loading, failure, refresh };
+}
+
+/** Issue a key; the answer holds the key itself, which is shown this once */
+export async function apiCreateApiKey(data: {
+  name: string;
+  description?: string;
+  scopes: string[];
+  expiresInDays?: number;
+}): Promise<ApiKeyItem & { key: string }> {
+  const res = await apiFetch('/api/api-keys', { method: 'POST', body: JSON.stringify(data) });
+  if (!res.ok) throw await apiError(res);
+  return res.json();
+}
+
+export async function apiRevokeApiKey(id: string): Promise<void> {
+  const res = await apiFetch(`/api/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!res.ok) throw await apiError(res);
+}

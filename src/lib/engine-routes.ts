@@ -29,6 +29,10 @@ import {
   getReleaseCheck,
   getSchedule,
   getSystemInfo,
+  getSystemStatus,
+  listApiKeys,
+  createApiKey,
+  revokeApiKey,
   listBatchOperations,
   listExecutions,
   listNamespaces,
@@ -426,6 +430,27 @@ route('GET', '/api/config', async () =>
 // The engine itself: its name and version
 route('GET', '/api/system/info', () =>
   attempt('Failed to read the engine version', async () => json(await getSystemInfo())),
+);
+
+// How the engine's parts are: its API, database and orchestrator
+route('GET', '/api/system/status', () =>
+  attempt('Failed to read the engine status', async () => json(await getSystemStatus())),
+);
+
+// The engine's own API keys
+route('GET', '/api/api-keys', () =>
+  attempt('Failed to list API keys', async () => json(await listApiKeys())),
+);
+
+route('POST', '/api/api-keys', (req) =>
+  attempt('Failed to create the API key', async () => json(await createApiKey(await req.json()), 201)),
+);
+
+route('DELETE', '/api/api-keys/:id', (_req, { id }) =>
+  attempt('Failed to revoke the API key', async () => {
+    await revokeApiKey(id);
+    return json({ revoked: id });
+  }),
 );
 
 /** Answer a dashboard `/api/*` request; 404 for a path no route claims. */

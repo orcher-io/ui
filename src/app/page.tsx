@@ -48,6 +48,7 @@ import { SchedulesTable, ScheduleDetail } from '@/plugins/schedules';
 import { WorkersTable, WorkerDetail } from '@/plugins/workers';
 import { ReleasesPage } from '@/plugins/releases';
 import { BatchOperationsTable } from '@/plugins/batch';
+import { EnginePage } from '@/plugins/engine';
 import { WorkflowsOverview } from '@/plugins/overview';
 import { NamespacesTable } from '@/plugins/namespaces';
 import {
@@ -227,6 +228,8 @@ function renderEditor(tab: TabState): ReactNode {
         return <ReleasesPage />;
       case 'orcher.batch-operations':
         return <BatchOperationsTable />;
+      case 'orcher.engine':
+        return <EnginePage />;
       case 'orcher.workflow-detail':
         return <WorkflowDetailEditorWrapper workflowId={workflowIdFromUri(tab.uri)} />;
       case 'orcher.journal-viewer':
@@ -342,6 +345,7 @@ const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: str
   workers: { title: 'Workers', editorId: 'orcher.workers-table', icon: 'workers' },
   releases: { title: 'Releases', editorId: 'orcher.releases', icon: 'releases' },
   'batch-operations': { title: 'Batch Operations', editorId: 'orcher.batch-operations', icon: 'batch' },
+  engine: { title: 'Engine', editorId: 'orcher.engine', icon: 'engine' },
   journal: { title: 'Journal', editorId: 'orcher.journal-viewer', icon: 'journal' },
   settings: { title: 'Settings', editorId: 'settings', icon: 'settings' },
 };
@@ -737,6 +741,20 @@ function OrcherShell() {
             editorId: 'orcher.batch-operations',
             uri: 'orcher://batch-operations',
             icon: 'batch',
+          });
+        },
+      },
+      {
+        id: 'engine',
+        icon: orcherActivityIcon('engine'),
+        label: 'Engine',
+        onClick: () => {
+          setSidebarActive(null);
+          openTab({
+            title: 'Engine',
+            editorId: 'orcher.engine',
+            uri: 'orcher://engine',
+            icon: 'engine',
           });
         },
       },

@@ -668,6 +668,68 @@ export async function getSystemInfo(): Promise<SystemInfo> {
   return gatewayFetch('/system/info');
 }
 
+/** One part of the engine and how it is, as /system/status reports it */
+export interface SystemComponent {
+  name: string;
+  /** e.g. healthy, connected, degraded, unhealthy */
+  status: string;
+}
+
+export interface SystemStatus {
+  status: string;
+  components: SystemComponent[];
+}
+
+export async function getSystemStatus(): Promise<SystemStatus> {
+  return gatewayFetch('/system/status');
+}
+
+// ============================================================================
+// API keys
+// ============================================================================
+
+/** What a key may do, as the engine names it (orcher_core::auth::Scope) */
+export const API_KEY_SCOPES = [
+  'workflows:read',
+  'workflows:write',
+  'workers:run',
+  'namespaces:manage',
+  'api-keys:manage',
+] as const;
+
+/** A key as the engine lists it: never the key itself, only its prefix */
+export interface ApiKeyInfo {
+  id: string;
+  name: string;
+  description?: string | null;
+  keyPrefix: string;
+  scopes: string[];
+  isActive: boolean;
+  createdBy?: string | null;
+  createdAt: string;
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
+}
+
+export async function listApiKeys(): Promise<{ keys: ApiKeyInfo[]; total: number }> {
+  return gatewayFetch('/api-keys');
+}
+
+/** Issue a key. The answer is the only time the engine gives out the key itself. */
+export async function createApiKey(data: {
+  name: string;
+  description?: string;
+  scopes: string[];
+  expiresInDays?: number;
+}): Promise<ApiKeyInfo & { key: string }> {
+  return gatewayFetch('/api-keys', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export async function revokeApiKey(id: string): Promise<void> {
+  await gatewayFetch(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export async function listWorkers(limit = 100, offset = 0): Promise<{ workers: WorkerInfo[]; total: number }> {
   return gatewayFetch(`/workers?limit=${limit}&offset=${offset}`);
 }

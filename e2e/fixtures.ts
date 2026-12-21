@@ -64,7 +64,7 @@ function recordResponse(file: string, key: string, status: number, body: string)
 }
 
 /** The views in the activity bar, top to bottom (src/app/page.tsx) */
-const VIEWS = ['Namespaces', 'Workflows', 'Executions', 'Schedules', 'Workers', 'Releases', 'Batch Operations'] as const;
+const VIEWS = ['Namespaces', 'Workflows', 'Executions', 'Schedules', 'Workers', 'Releases', 'Batch Operations', 'Engine'] as const;
 export type View = (typeof VIEWS)[number];
 
 /**
