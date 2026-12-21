@@ -1,4 +1,4 @@
-import { test, expect, openDashboard, openView } from './fixtures';
+import { test, expect, openDashboard, openView, openSettingsItem } from './fixtures';
 
 // What needs a live engine, which a preview build has not: these run only
 // against the seeded engine (e2e/seed/seed.py).
@@ -25,7 +25,7 @@ test("a finished run's log is not live", async ({ page }) => {
 
 test('the engine page shows its version and health', async ({ page }) => {
   await openDashboard(page);
-  await openView(page, 'Engine');
+  await openSettingsItem(page, 'Engine');
   await expect(page.getByRole('heading', { name: 'Engine', exact: true })).toBeVisible();
   const parts = page.getByRole('list', { name: 'Engine components' });
   await expect(parts.getByRole('listitem').filter({ hasText: 'database' })).toContainText('healthy');
@@ -33,7 +33,8 @@ test('the engine page shows its version and health', async ({ page }) => {
 
 test('an API key is shown once when created, and can be revoked', async ({ page }) => {
   await openDashboard(page);
-  await openView(page, 'Engine');
+  await openSettingsItem(page, 'API keys');
+  await expect(page.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible();
   const name = `e2e-${Date.now()}`;
   await page.getByRole('button', { name: 'New key' }).click();
   await page.getByPlaceholder('e.g. ci-deploy').fill(name);

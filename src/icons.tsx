@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   Settings,
+  KeyRound,
   Layers,
   Workflow,
   Zap,
@@ -50,6 +51,8 @@ export function orcherIconResolver(iconId: string, size = 14): React.ReactElemen
       return <Tag {...props} />;
     case 'engine':
       return <ServerCog {...props} />;
+    case 'api-keys':
+      return <KeyRound {...props} />;
     case 'workflow-detail':
       return <Component {...props} />;
     case 'rocket':

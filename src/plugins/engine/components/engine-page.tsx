@@ -74,7 +74,7 @@ function EngineSection() {
       <SectionTitle
         icon={ServerCog}
         color="blue"
-        title="Engine"
+        title="Status"
         action={
           <Button size="1" variant="ghost" color="gray" onClick={refresh} aria-label="Refresh the engine status">
             <RefreshCw size={12} />
@@ -269,7 +269,7 @@ function ApiKeysSection() {
       <SectionTitle
         icon={KeyRound}
         color="amber"
-        title="API keys"
+        title="Keys"
         action={
           !failure && (
             <Button size="1" onClick={() => setCreating(true)}>
@@ -361,18 +361,34 @@ function ApiKeysSection() {
   );
 }
 
-/** The engine the dashboard talks to: its version and health, and its API keys */
-export function EnginePage() {
+function Page({ title, about, children }: { title: string; about: string; children: React.ReactNode }) {
   return (
     <Box style={{ height: '100%', overflowY: 'auto' }}>
       <Box p="4" style={{ maxWidth: 1000, margin: '0 auto' }}>
         <Flex direction="column" gap="1" mb="5">
-          <Heading size="6">Engine</Heading>
-          <Text size="2" color="gray">The engine this dashboard is connected to, and the keys that reach it</Text>
+          <Heading size="6">{title}</Heading>
+          <Text size="2" color="gray">{about}</Text>
         </Flex>
-        <EngineSection />
-        <ApiKeysSection />
+        {children}
       </Box>
     </Box>
+  );
+}
+
+/** The engine the dashboard talks to: its version and health */
+export function EnginePage() {
+  return (
+    <Page title="Engine" about="The engine this dashboard is connected to">
+      <EngineSection />
+    </Page>
+  );
+}
+
+/** The keys that reach the engine: create, list and revoke */
+export function ApiKeysPage() {
+  return (
+    <Page title="API keys" about="Keys that let SDKs, workers and scripts reach the engine">
+      <ApiKeysSection />
+    </Page>
   );
 }
