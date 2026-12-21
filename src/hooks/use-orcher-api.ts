@@ -351,10 +351,55 @@ export interface LogEntry {
   taskId?: string;
 }
 
-export function useLogs(workflowId: string) {
+/** One server-sent event: its name (`message` when it gave none) and its data */
+interface SentEvent {
+  event: string;
+  data: string;
+}
+
+/** Reads server-sent events from `body` until it ends or `signal` aborts */
+async function readEvents(
+  body: ReadableStream<Uint8Array>,
+  onEvent: (event: SentEvent) => void,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
+    let end: number;
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      let event = 'message';
+      const data: string[] = [];
+      for (const line of block.split('\n')) {
+        // A line that starts with a colon is a comment, such as a keep-alive
+        if (line.startsWith(':')) continue;
+        const colon = line.indexOf(':');
+        const field = colon < 0 ? line : line.slice(0, colon);
+        const text = colon < 0 ? '' : line.slice(colon + 1).replace(/^ /, '');
+        if (field === 'event') event = text;
+        else if (field === 'data') data.push(text);
+      }
+      if (data.length) onEvent({ event, data: data.join('\n') });
+    }
+  }
+}
+
+/**
+ * A run's log. While `follow` is set (the run is still going) it follows the
+ * engine's log stream, so lines appear as they are written; once the run is
+ * over, or where the stream can't be opened (a preview has no engine), it
+ * shows the log as listed.
+ */
+export function useLogs(workflowId: string, follow = false) {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<ApiError | null>(null);
+  const [following, setFollowing] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!workflowId) return;
@@ -377,7 +422,50 @@ export function useLogs(workflowId: string) {
   useEffect(() => { refresh(); }, [refresh]);
   useRefreshOnReconnect(refresh);
 
-  return { logs, loading, error: failure?.message ?? null, failure, refresh };
+  useEffect(() => {
+    if (!workflowId || !follow) return;
+    const abort = new AbortController();
+    // The stream starts with every line already written, so it replaces the
+    // listed log; lines are shown in batches, not one render each
+    const streamed: LogEntry[] = [];
+    let flush: ReturnType<typeof setTimeout> | null = null;
+    const show = () => {
+      flush = null;
+      setLogs([...streamed]);
+    };
+    (async () => {
+      try {
+        const res = await apiFetch(`/api/workflows/${workflowId}/logs/stream`, { signal: abort.signal });
+        if (!res.ok || !res.body) return;
+        setFollowing(true);
+        setLoading(false);
+        await readEvents(res.body, ({ event, data }) => {
+          if (event !== 'message') return;
+          try {
+            streamed.push(JSON.parse(data) as LogEntry);
+          } catch {
+            return;
+          }
+          flush ??= setTimeout(show, 100);
+        });
+      } catch {
+        // Aborted, or the stream broke: the listed log stays
+      } finally {
+        if (flush) clearTimeout(flush);
+        if (!abort.signal.aborted) {
+          setFollowing(false);
+          // The run ended or the stream dropped: list what the engine holds
+          refresh();
+        }
+      }
+    })();
+    return () => {
+      abort.abort();
+      setFollowing(false);
+    };
+  }, [workflowId, follow, refresh]);
+
+  return { logs, loading, following, error: failure?.message ?? null, failure, refresh };
 }
 
 // ============================================================================

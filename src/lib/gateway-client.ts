@@ -396,6 +396,32 @@ export async function getExecutionLogs(
   return gatewayFetch<LogEntry[]>(`/executions/${executionId}/logs`);
 }
 
+/**
+ * A run's log as the engine writes it, as server-sent events: first the lines
+ * already written, then each new one, then a `complete` event once the run
+ * has finished. The response is returned as it arrives, for the caller to
+ * read; aborting `signal` closes it.
+ */
+export async function streamExecutionLogs(executionId: string, signal?: AbortSignal): Promise<Response> {
+  let res: Response;
+  try {
+    res = await engineRequest(
+      `/executions/${executionId}/logs/stream`,
+      { signal, headers: { Accept: 'text/event-stream' } },
+      connection.apiKey(),
+    );
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    throw new EngineUnreachableError(err);
+  }
+  if (!res.ok) {
+    if (res.status === 401) connection.onUnauthorized?.();
+    const body = await res.text().catch(() => '');
+    throw new EngineError(res.status, body, res.statusText);
+  }
+  return res;
+}
+
 export interface JournalEntry {
   eventId: number;
   eventType: string;

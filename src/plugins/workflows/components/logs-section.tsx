@@ -1,6 +1,7 @@
 'use client';
 
-import { Box, Text, Flex, Badge, ScrollArea, Spinner } from '@radix-ui/themes';
+import { useEffect, useRef } from 'react';
+import { Box, Text, Flex, Badge, Spinner } from '@radix-ui/themes';
 import type { LogEntry } from '../../../hooks/use-orcher-api';
 
 const LEVEL_COLORS: Record<string, 'green' | 'red' | 'orange' | 'blue' | 'gray'> = {
@@ -14,9 +15,34 @@ const LEVEL_COLORS: Record<string, 'green' | 'red' | 'orange' | 'blue' | 'gray'>
 interface LogsSectionProps {
   logs: LogEntry[];
   loading: boolean;
+  /** Lines arrive as the run writes them */
+  live?: boolean;
 }
 
-export function LogsSection({ logs, loading }: LogsSectionProps) {
+/** How near the bottom, in pixels, still counts as reading the newest lines */
+const AT_END = 24;
+
+export function LogsSection({ logs, loading, live = false }: LogsSectionProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  // Follows new lines while the reader is at the end, and leaves them be
+  // when they have scrolled up to read something
+  const atEnd = useRef(true);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && atEnd.current) el.scrollTop = el.scrollHeight;
+  }, [logs]);
+
+  const liveNote = live && (
+    <Flex align="center" gap="2" px="3" py="1" style={{ borderBottom: '1px solid var(--gray-a3)', flexShrink: 0 }}>
+      <Box
+        aria-hidden
+        className="orcher-live-dot"
+        style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green-9)' }}
+      />
+      <Text size="1" color="gray">Live: new lines appear as the run writes them</Text>
+    </Flex>
+  );
+
   if (loading) {
     return (
       <Flex align="center" gap="2" p="4">
@@ -28,14 +54,29 @@ export function LogsSection({ logs, loading }: LogsSectionProps) {
 
   if (logs.length === 0) {
     return (
-      <Flex justify="center" p="6">
-        <Text size="2" color="gray">No logs available</Text>
+      <Flex direction="column">
+        {liveNote}
+        <Flex justify="center" p="6">
+          <Text size="2" color="gray">{live ? 'No logs yet' : 'No logs available'}</Text>
+        </Flex>
       </Flex>
     );
   }
 
   return (
-    <ScrollArea style={{ flex: 1 }}>
+    <Flex direction="column" style={{ flex: 1, minHeight: 0 }}>
+    {liveNote}
+    <Box
+      ref={scroller}
+      role="log"
+      aria-label="Run log"
+      aria-live={live ? 'polite' : undefined}
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_END;
+      }}
+      style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}
+    >
       <Box
         style={{
           fontFamily: 'monospace',
@@ -87,6 +128,7 @@ export function LogsSection({ logs, loading }: LogsSectionProps) {
           </Flex>
         ))}
       </Box>
-    </ScrollArea>
+    </Box>
+    </Flex>
   );
 }

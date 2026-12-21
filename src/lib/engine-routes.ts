@@ -22,6 +22,7 @@ import {
   getExecutionPending,
   getTaskQueue,
   getExecutionLogs,
+  streamExecutionLogs,
   getCurrentRelease,
   getExecutionStatus,
   getNamespace,
@@ -242,6 +243,17 @@ route('GET', '/api/workflows/:id/journal', (_req, { id }) =>
 
 route('GET', '/api/workflows/:id/logs', (_req, { id }) =>
   attempt('Failed to get execution logs', async () => json({ logs: await getExecutionLogs(id) })),
+);
+
+// Passed through as the engine sends it: a stream of events, not one answer
+route('GET', '/api/workflows/:id/logs/stream', (req, { id }) =>
+  attempt('Failed to follow execution logs', async () => {
+    const res = await streamExecutionLogs(id, req.signal);
+    return new Response(res.body, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+    });
+  }),
 );
 
 route('POST', '/api/workflows/:id/cancel', (req, { id }) =>

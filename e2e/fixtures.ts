@@ -26,6 +26,9 @@ export const test = base.extend<{ consoleErrors: string[]; record: void }>({
       page.on('response', (res) => {
         const url = new URL(res.url());
         if (res.request().method() !== 'GET' || !url.pathname.startsWith('/api/v1/')) return;
+        // A stream, such as a running run's log, has no one answer to record
+        // and may never end: a preview shows the listed log instead
+        if (res.headers()['content-type']?.startsWith('text/event-stream')) return;
         pending.push(
           res
             .text()

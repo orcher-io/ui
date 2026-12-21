@@ -123,12 +123,13 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     loading: journalLoading,
     refresh: refreshJournal,
   } = useJournal(workflowId, executionId ?? workflowId);
+  const waiting = status?.status === 'running' || status?.status === 'pending';
   const {
     logs,
     loading: logsLoading,
+    following: logsLive,
     refresh: refreshLogs,
-  } = useLogs(workflowId);
-  const waiting = status?.status === 'running' || status?.status === 'pending';
+  } = useLogs(workflowId, waiting);
   const {
     timers,
     tasks: pendingTasks,
@@ -412,7 +413,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
           )
         )}
 
-        {activeTab === 'logs' && <LogsSection logs={logs} loading={logsLoading} />}
+        {activeTab === 'logs' && <LogsSection logs={logs} loading={logsLoading} live={logsLive} />}
       </Box>
 
       {/* ── Confirm dialog ── */}
