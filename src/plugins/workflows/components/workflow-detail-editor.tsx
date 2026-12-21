@@ -14,7 +14,7 @@ import {
   Spinner,
   Button,
 } from '@radix-ui/themes';
-import { ReloadIcon, CopyIcon, CheckIcon, StopIcon, CrossCircledIcon, ResetIcon } from '@radix-ui/react-icons';
+import { ReloadIcon, CopyIcon, CheckIcon, StopIcon, CrossCircledIcon, ResetIcon, ShuffleIcon } from '@radix-ui/react-icons';
 import {
   useWorkflowStatus,
   usePending,
@@ -31,6 +31,7 @@ import { GraphSection } from './graph-section';
 import { LogsSection } from './logs-section';
 import { KebabMenu } from '../../../components/kebab-menu';
 import { ConfirmDialog } from '../../../components/confirm-dialog';
+import { MoveToReleaseDialog } from './move-to-release-dialog';
 import { DetailSkeleton } from '../../../components/loading-skeleton';
 import { getSetting } from '../../../hooks/use-settings';
 
@@ -115,6 +116,7 @@ function CopyableId({ label, value }: { label: string; value: string }) {
 export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetailProps) {
   const [activeTab, setActiveTab] = useState<TabId>('tasks');
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'terminate' | 'reset' | null>(null);
+  const [moving, setMoving] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const toast = useToastActions();
   const { status, loading, error, failure, refresh } = useWorkflowStatus(workflowId);
@@ -225,6 +227,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
   const menuItems = [];
   if (currentStatus === 'running') {
     menuItems.push({ icon: <StopIcon width={13} height={13} />, label: 'Cancel', onClick: () => handleAction('cancel') });
+    menuItems.push({ icon: <ShuffleIcon width={13} height={13} />, label: 'Move to release…', onClick: () => setMoving(true) });
     menuItems.push({ icon: <CrossCircledIcon width={13} height={13} />, label: 'Terminate', onClick: () => setConfirmAction('terminate'), danger: true });
   }
   if (currentStatus === 'failed' || currentStatus === 'completed') {
@@ -326,6 +329,18 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
             {status?.taskQueue || '—'}
           </Text>
 
+          {/* Engines before the field leave it out: then nothing is said */}
+          {status?.boundVersionId !== undefined && (
+            <>
+              <Text style={{ color: 'var(--gray-8)', fontSize: 12 }}>Release</Text>
+              <Text style={{ color: 'var(--gray-12)', fontSize: 12, fontFamily: status.boundVersionId ? 'monospace' : undefined }}>
+                {status.boundVersionId ?? 'any (not bound)'}
+              </Text>
+              <span />
+              <span />
+            </>
+          )}
+
           <Text style={{ color: 'var(--gray-8)', fontSize: 12 }}>Started</Text>
           <Text style={{ color: 'var(--gray-12)', fontFamily: 'monospace', fontSize: 12 }}>
             {formatTimestamp(status?.startedAt)}
@@ -416,6 +431,18 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
       </Box>
 
       {/* ── Confirm dialog ── */}
+      <MoveToReleaseDialog
+        open={moving}
+        onOpenChange={setMoving}
+        executionId={status?.executionId ?? workflowId}
+        taskQueue={status?.taskQueue ?? ''}
+        namespace={status?.namespace || 'default'}
+        boundVersionId={status?.boundVersionId}
+        onMoved={() => {
+          refresh();
+          refreshPending();
+        }}
+      />
       <ConfirmDialog
         open={confirmAction !== null}
         onClose={() => setConfirmAction(null)}
