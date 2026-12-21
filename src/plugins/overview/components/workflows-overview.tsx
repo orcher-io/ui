@@ -25,6 +25,7 @@ import {
 } from '../../../hooks/use-orcher-api';
 import { useGlobalNamespace } from '../../../contexts/namespace-context';
 import { PartialListNotice } from '@/components/partial-list-notice';
+import { IconTile } from '@/components/icon-tile';
 import {
   Activity,
   AlertTriangle,
@@ -89,29 +90,6 @@ const PANEL: React.CSSProperties = {
   border: 'none',
   boxShadow: '0 1px 2px var(--gray-a3), 0 4px 12px var(--gray-a2)',
 };
-
-/** A small rounded tile holding an icon, tinted in a Radix colour */
-function IconTile({ icon: Icon, color, size = 28 }: { icon: LucideIcon; color: string; size?: number }) {
-  return (
-    <Flex
-      align="center"
-      justify="center"
-      aria-hidden
-      style={{
-        width: size,
-        height: size,
-        flexShrink: 0,
-        // Square is Orcher's shape for containers; small accents such as
-        // icon tiles and bars are rounded
-        borderRadius: 8,
-        background: `var(--${color}-a3)`,
-        color: `var(--${color}-11)`,
-      }}
-    >
-      <Icon size={Math.round(size * 0.57)} strokeWidth={2} />
-    </Flex>
-  );
-}
 
 function StatCard({
   label,

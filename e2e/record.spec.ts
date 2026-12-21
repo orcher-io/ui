@@ -14,6 +14,16 @@ test('every view', async ({ page }) => {
     await openView(page, view);
     await page.waitForLoadState('networkidle');
   }
+  // A worker, its runs and their second page, and its types
+  await openView(page, 'Workers');
+  // By its queue: its health can still read "unknown" while the list was
+  // loaded before its first heartbeats were counted
+  await page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'e2e', exact: true }) }).click();
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: /Runs/ }).click();
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Next', exact: true }).last().click();
+  await page.waitForLoadState('networkidle');
   // The second page of executions
   await openView(page, 'Executions');
   // Views stay open behind one another, so look only in this one

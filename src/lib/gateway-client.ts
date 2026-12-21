@@ -243,6 +243,8 @@ export async function listExecutions(options: {
   namespace?: string;
   /** Part of a workflow name, workflow id or execution id (engine 0.7.10 and later) */
   search?: string;
+  /** Only runs on this task queue (engine 0.7.13 and later) */
+  taskQueue?: string;
   limit?: number;
   offset?: number;
 } = {}): Promise<{ executions: ExecutionSummary[]; total: number }> {
@@ -251,6 +253,7 @@ export async function listExecutions(options: {
   if (options.status) params.set('status', options.status);
   if (options.namespace) params.set('namespace', options.namespace);
   if (options.search) params.set('search', options.search);
+  if (options.taskQueue) params.set('taskQueue', options.taskQueue);
   if (options.limit) params.set('limit', String(options.limit));
   if (options.offset) params.set('offset', String(options.offset));
 
@@ -262,11 +265,24 @@ export async function listExecutions(options: {
 export interface ExecutionCounts {
   total: number;
   byStatus: Record<string, number>;
+  /** The same counts per workflow type, when asked for */
+  byWorkflow?: Record<string, { total: number; byStatus: Record<string, number> }>;
 }
 
-export async function countExecutions(options: { namespace?: string } = {}): Promise<ExecutionCounts> {
+export async function countExecutions(options: {
+  namespace?: string;
+  /** Only runs on this task queue (engine 0.7.14 and later) */
+  taskQueue?: string;
+  /** Only runs submitted at or after this time (ISO 8601) */
+  since?: string;
+  /** Also count per workflow type, as `byWorkflow` (engine 0.7.14 and later) */
+  byWorkflow?: boolean;
+} = {}): Promise<ExecutionCounts> {
   const params = new URLSearchParams();
   if (options.namespace) params.set('namespace', options.namespace);
+  if (options.taskQueue) params.set('taskQueue', options.taskQueue);
+  if (options.since) params.set('since', options.since);
+  if (options.byWorkflow) params.set('groupBy', 'workflow');
   const qs = params.toString();
   return gatewayFetch(`/executions/counts${qs ? '?' + qs : ''}`);
 }

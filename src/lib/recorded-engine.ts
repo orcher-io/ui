@@ -72,6 +72,8 @@ interface RecordedExecution {
   workflowName?: string;
   status?: string;
   namespace?: string;
+  taskQueue?: string;
+  submittedAt?: string;
 }
 
 /** The engine's most runs in one page, which the recording lists them all with */
@@ -83,19 +85,21 @@ const FULL_LIST = 'GET /api/v1/executions?limit=1000';
  * or page finds what the engine would have found.
  */
 function executionsPage(recording: Recording, url: URL): RecordedResponse | undefined {
-  const full = recording.responses[FULL_LIST];
-  if (url.pathname !== '/api/v1/executions' || !full || full.status !== 200) return undefined;
-  const all: RecordedExecution[] = JSON.parse(full.body).executions ?? [];
+  if (url.pathname !== '/api/v1/executions') return undefined;
+  const all = allRuns(recording);
+  if (!all) return undefined;
   const asked = url.searchParams;
   const status = asked.get('status')?.toLowerCase();
   const namespace = asked.get('namespace');
   const workflowName = asked.get('workflowName');
+  const taskQueue = asked.get('taskQueue');
   const search = asked.get('search')?.toLowerCase();
   const matching = all.filter(
     (run) =>
       (!status || run.status?.toLowerCase() === status) &&
       (!namespace || run.namespace === namespace) &&
       (!workflowName || run.workflowName === workflowName) &&
+      (!taskQueue || run.taskQueue === taskQueue) &&
       // As the engine searches: name, workflow id or execution id, ignoring case
       (!search ||
         [run.workflowName, run.workflowId, run.executionId].some((field) => field?.toLowerCase().includes(search))),
@@ -107,6 +111,61 @@ function executionsPage(recording: Recording, url: URL): RecordedResponse | unde
     status: 200,
     body: JSON.stringify({ executions, total: matching.length, count: executions.length, offset }),
   };
+}
+
+/** The recorded list of every run, or undefined when it was not recorded */
+function allRuns(recording: Recording): RecordedExecution[] | undefined {
+  const full = recording.responses[FULL_LIST];
+  if (!full || full.status !== 200) return undefined;
+  return JSON.parse(full.body).executions ?? [];
+}
+
+/** Counts by status, keyed as the engine keys them (`COMPLETED`, ...) */
+function byStatus(runs: RecordedExecution[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const run of runs) {
+    const status = (run.status ?? 'UNKNOWN').toUpperCase();
+    counts[status] = (counts[status] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * Run counts that were not recorded, counted from the recorded list of every
+ * run with the engine's own filters. `since` is a time the page asked for
+ * now, so each run's submit time is moved forward by `shiftMs` first, as the
+ * page sees it.
+ */
+function executionCounts(recording: Recording, url: URL, shiftMs: number): RecordedResponse | undefined {
+  if (url.pathname !== '/api/v1/executions/counts') return undefined;
+  const all = allRuns(recording);
+  if (!all) return undefined;
+  const asked = url.searchParams;
+  const namespace = asked.get('namespace');
+  const taskQueue = asked.get('taskQueue');
+  const since = asked.get('since') ? Date.parse(asked.get('since')!) : undefined;
+  const matching = all.filter(
+    (run) =>
+      (!namespace || run.namespace === namespace) &&
+      (!taskQueue || run.taskQueue === taskQueue) &&
+      (since === undefined || Date.parse(run.submittedAt ?? '') + Math.max(shiftMs, 0) >= since),
+  );
+  const counts: {
+    total: number;
+    byStatus: Record<string, number>;
+    byWorkflow?: Record<string, { total: number; byStatus: Record<string, number> }>;
+  } = { total: matching.length, byStatus: byStatus(matching) };
+  if (asked.get('groupBy') === 'workflow') {
+    const groups = new Map<string, RecordedExecution[]>();
+    for (const run of matching) {
+      const name = run.workflowName ?? '';
+      groups.set(name, [...(groups.get(name) ?? []), run]);
+    }
+    counts.byWorkflow = Object.fromEntries(
+      [...groups].map(([name, runs]) => [name, { total: runs.length, byStatus: byStatus(runs) }]),
+    );
+  }
+  return { status: 200, body: JSON.stringify(counts) };
 }
 
 function jsonResponse(status: number, value: unknown): Response {
@@ -147,6 +206,7 @@ export function recordedEngine(recordingUrl: string): typeof fetch {
     const recorded =
       recording.responses[recordingKey(method, url)] ??
       executionsPage(recording, url) ??
+      executionCounts(recording, url, shiftMs) ??
       closest(recording, method, url);
     if (!recorded) {
       return jsonResponse(404, {

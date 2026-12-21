@@ -22,7 +22,7 @@ services:
       retries: 30
 
   orcher:
-    image: ${ORCHER_IMAGE:-ghcr.io/orcher-io/orcher:0.7.12}
+    image: ${ORCHER_IMAGE:-ghcr.io/orcher-io/orcher:0.7.14}
     environment:
       DATABASE_URL: postgresql://orcher:orcher@postgres:5432/orcher
       GRPC_BIND_ADDR: 0.0.0.0:50051

@@ -22,3 +22,10 @@
 .orcher-compact-table .rt-TableRootTable {
   border-radius: 0 !important;
 }
+
+/* One line per row: the rows have a fixed height, so a cell that wraps
+   overflows it. On a narrow screen the table scrolls sideways instead. */
+.orcher-compact-table .rt-TableCell,
+.orcher-compact-table .rt-TableColumnHeaderCell {
+  white-space: nowrap;
+}
