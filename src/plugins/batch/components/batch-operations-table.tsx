@@ -292,7 +292,7 @@ export function BatchOperationsTable() {
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>
-      <Flex p="3" gap="3" align="center" style={{ borderBottom: '1px solid var(--gray-a3)', flexShrink: 0 }}>
+      <Flex p="3" gap="3" align="center" wrap="wrap" style={{ borderBottom: '1px solid var(--gray-a3)', flexShrink: 0 }}>
         <Heading size="3">Batch Operations</Heading>
         <HelpTip content="Batch operations apply bulk actions (terminate, cancel, reset) to workflows matching a filter. Use the CLI: orcher batch start --type terminate" alwaysVisible />
         <Badge variant="soft" color="gray">{operations.length}</Badge>

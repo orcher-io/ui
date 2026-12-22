@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Text, Flex, Heading, Badge, Code, Card, ScrollArea } from '@radix-ui/themes';
+import { Box, Text, Flex, Heading, Badge, Code, Card } from '@radix-ui/themes';
 import {
   RocketIcon,
   FileTextIcon,
@@ -96,7 +96,9 @@ function LinkItem({ label, url }: { label: string; url: string }) {
 export function WelcomePage() {
   const engineVersion = useEngineVersion();
   return (
-    <ScrollArea style={{ height: '100%' }}>
+    <Box style={{ height: '100%', overflowY: 'auto' }}>
+      {/* A plain scroller: a ScrollArea sizes its content to its widest
+          line, which on a phone pushes the page past the screen */}
       <Box style={{ maxWidth: 900, margin: '0 auto', padding: '24px 24px' }}>
         {/* Header */}
         <Flex direction="column" gap="2" mb="5">
@@ -233,7 +235,7 @@ DATABASE_URL=postgresql://localhost/orcher \\
           </Text>
         </Flex>
       </Box>
-    </ScrollArea>
+    </Box>
   );
 }
 

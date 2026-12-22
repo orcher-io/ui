@@ -2,7 +2,7 @@
 
 import { ViewError } from '@/components/view-error';
 import { useMemo } from 'react';
-import { Box, Text, Flex, Badge, Heading, Card, ScrollArea, Spinner } from '@radix-ui/themes';
+import { Box, Text, Flex, Badge, Heading, Card, Spinner } from '@radix-ui/themes';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -105,7 +105,7 @@ function StatCard({
   color: string;
 }) {
   return (
-    <Card style={{ ...PANEL, flex: 1, minWidth: 150, padding: '14px 16px' }}>
+    <Card style={{ ...PANEL, flex: 1, minWidth: 140, padding: '14px 16px' }}>
       <Flex align="start" justify="between" gap="3">
         <Flex direction="column" gap="1">
           <Text size="1" style={{ color: 'var(--gray-11)' }}>
@@ -460,11 +460,13 @@ export function WorkflowsOverview() {
   };
 
   return (
-    <ScrollArea style={{ height: '100%' }}>
+    <Box style={{ height: '100%', overflowY: 'auto' }}>
+      {/* A plain scroller: a ScrollArea sizes its content to its widest
+          line, which on a phone pushes the page past the screen */}
       <PartialListNotice shown={workflows.length} total={total} />
       <Box p="4" style={{ maxWidth: 1200, margin: '0 auto' }}>
         {/* Header */}
-        <Flex align="center" justify="between" mb="4">
+        <Flex align="center" justify="between" mb="4" gap="3" wrap="wrap">
           <Flex direction="column" gap="1">
             <Heading size="6">Workflow overview</Heading>
             <Text size="2" color="gray">How your runs are doing, across every run the engine holds</Text>
@@ -497,7 +499,7 @@ export function WorkflowsOverview() {
         {/* Charts Row */}
         <Flex gap="4" mb="5" wrap="wrap">
           {/* Executions Over Time */}
-          <Card style={{ ...PANEL, flex: 2, minWidth: 400 }}>
+          <Card style={{ ...PANEL, flex: 2, minWidth: 'min(400px, 100%)' }}>
             <Box p="4">
               <PanelHeader icon={Activity} color="green" title="Executions over time">
                 {timeline.labels.length > 0 && (
@@ -513,7 +515,7 @@ export function WorkflowsOverview() {
           </Card>
 
           {/* Status Distribution: every run, counted by the engine */}
-          <Card style={{ ...PANEL, flex: 1, minWidth: 260 }}>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 'min(260px, 100%)' }}>
             <Box p="4">
               <PanelHeader icon={ListChecks} color="blue" title="Status distribution" />
               <Flex direction="column" gap="2" role="list" aria-label="Runs by status">
@@ -552,7 +554,7 @@ export function WorkflowsOverview() {
         {/* Bottom Row */}
         <Flex gap="4" wrap="wrap">
           {/* Workflow Types — Horizontal Bar */}
-          <Card style={{ ...PANEL, flex: 1, minWidth: 350 }}>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 'min(350px, 100%)' }}>
             <Box p="4">
               <PanelHeader icon={Layers} color="violet" title="Workflow types">
                 <Badge variant="soft" color="gray">{typeDist.length}</Badge>
@@ -566,7 +568,7 @@ export function WorkflowsOverview() {
           </Card>
 
           {/* Recent Failures */}
-          <Card style={{ ...PANEL, flex: 1, minWidth: 350 }}>
+          <Card style={{ ...PANEL, flex: 1, minWidth: 'min(350px, 100%)' }}>
             <Box p="4">
               <PanelHeader icon={AlertTriangle} color="red" title="Recent failures">
                 <Badge variant="soft" color="red">{stats.failed}</Badge>
@@ -608,6 +610,6 @@ export function WorkflowsOverview() {
           </Card>
         </Flex>
       </Box>
-    </ScrollArea>
+    </Box>
   );
 }

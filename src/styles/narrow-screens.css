@@ -1,0 +1,11 @@
+/*
+ * Phone-narrow windows. The width matches the shell's own
+ * (NARROW_SCREEN_QUERY in @orcher/workbench-ui), below which its sidebar and
+ * drawer open over the page.
+ */
+@media (max-width: 767px) {
+  /* Detail that a phone has no room for, such as the status bar's clock */
+  .orcher-wide-only {
+    display: none !important;
+  }
+}

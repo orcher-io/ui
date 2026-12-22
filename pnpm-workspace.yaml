@@ -6,13 +6,13 @@ allowBuilds:
   sharp: false
 
 minimumReleaseAgeExclude:
-  - '@orcher/workbench-core@0.1.0'
+  - '@orcher/workbench-core@0.1.0 || 0.1.1'
   - '@orcher/workbench-di@0.1.0'
-  - '@orcher/workbench-plugin-api@0.1.0'
-  - '@orcher/workbench-plugin-breadcrumb-bar@0.1.0'
-  - '@orcher/workbench-plugin-explorer@0.1.0'
+  - '@orcher/workbench-plugin-api@0.1.0 || 0.1.1'
+  - '@orcher/workbench-plugin-breadcrumb-bar@0.1.0 || 0.1.1'
+  - '@orcher/workbench-plugin-explorer@0.1.0 || 0.1.1'
   - '@orcher/workbench-plugin-header@0.1.0'
   - '@orcher/workbench-plugin-settings@0.1.0'
   - '@orcher/workbench-services@0.1.0 || 0.1.1'
-  - '@orcher/workbench-ui@0.1.0'
+  - '@orcher/workbench-ui@0.1.0 || 0.1.1'
   - '@orcher/workbench-window-manager@0.1.1'

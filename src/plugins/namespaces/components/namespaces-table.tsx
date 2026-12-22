@@ -378,7 +378,7 @@ export function NamespacesTable() {
   return (
     <Flex direction="column" style={{ height: '100%' }}>
       {/* Toolbar */}
-      <Flex p="3" gap="3" align="center"
+      <Flex p="3" gap="3" align="center" wrap="wrap"
         style={{ borderBottom: '1px solid var(--gray-a3)', flexShrink: 0 }}
       >
         <Heading size="3">Namespaces</Heading>

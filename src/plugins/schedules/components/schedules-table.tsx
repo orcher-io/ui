@@ -369,7 +369,7 @@ export function SchedulesTable({ onSelectSchedule }: SchedulesTableProps) {
     <Flex direction="column" style={{ height: '100%' }}>
       {/* Toolbar */}
       <Flex
-        p="3" gap="3" align="center"
+        p="3" gap="3" align="center" wrap="wrap"
         style={{ borderBottom: '1px solid var(--gray-a5)', flexShrink: 0 }}
       >
         <Heading size="3">Schedules</Heading>

@@ -109,7 +109,7 @@ export function RunList({ title, onSelect }: RunListProps) {
 
   return (
     <Flex direction="column" role="region" aria-label={title} style={{ height: '100%' }}>
-      <Flex p="3" gap="3" align="center" style={{ borderBottom: '1px solid var(--gray-6)', flexShrink: 0 }}>
+      <Flex p="3" gap="3" align="center" wrap="wrap" style={{ borderBottom: '1px solid var(--gray-6)', flexShrink: 0 }}>
         <Heading size="3" style={{ marginRight: 'auto' }}>{title}</Heading>
 
         <SearchableSelect

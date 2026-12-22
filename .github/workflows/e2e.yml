@@ -52,7 +52,7 @@ jobs:
         run: |
           python -m http.server 4100 -d preview/site > /dev/null 2>&1 &
           npx --yes wait-on@8.0.3 --timeout 30000 http://localhost:4100
-          ORCHER_UI_URL=http://localhost:4100 ORCHER_E2E_REPORT=playwright-report/preview pnpm exec playwright test e2e/views.spec.ts e2e/workflows.spec.ts --output test-results/preview
+          ORCHER_UI_URL=http://localhost:4100 ORCHER_E2E_REPORT=playwright-report/preview pnpm exec playwright test e2e/views.spec.ts e2e/workflows.spec.ts e2e/layout.spec.ts --output test-results/preview
 
       - name: Report
         if: always()

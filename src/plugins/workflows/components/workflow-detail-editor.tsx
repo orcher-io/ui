@@ -256,7 +256,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     <Flex direction="column" style={{ height: '100%' }}>
       {/* ── Header ── */}
       <Box style={{ flexShrink: 0, borderBottom: '1px solid var(--gray-a3)' }}>
-        <Flex p="3" gap="3" align="center">
+        <Flex p="3" gap="3" align="center" wrap="wrap">
           <Heading size="3">{status?.workflowType || workflowId}</Heading>
           <Badge
             color={STATUS_COLORS[currentStatus] ?? 'gray'}

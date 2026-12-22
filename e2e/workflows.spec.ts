@@ -1,9 +1,9 @@
-import { test, expect, openDashboard, openView, type View } from './fixtures';
+import { test, expect, openDashboard, openView } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openWorkflowList(page: Page): Promise<void> {
   await openDashboard(page);
-  await openView(page, 'Workflows' as View);
+  await openView(page, 'Workflows');
   await page.getByText('All Workflows', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
 }
@@ -30,6 +30,12 @@ test('a failed run shows its error, its task and its attempts', async ({ page })
   await page.getByRole('cell', { name: 'refund-0', exact: true }).click();
   await expect(page.getByText(/Task 'flaky' failed after 3 attempts/)).toBeVisible();
   await expect(page.getByRole('cell', { name: 'flaky' })).toBeVisible();
+  // Each failed attempt, with its error, without opening the task
+  for (const attempt of [1, 2, 3]) {
+    const row = page.getByRole('row', { name: `Attempt ${attempt} of flaky` });
+    await expect(row).toContainText('RuntimeError: payment gateway refused refund-0');
+    await expect(row).toContainText(/\d+ms/);
+  }
   // Each tab of the run opens: the fixture fails the test on any page error
   for (const tab of ['Timeline', 'Graph', 'Journal', 'Logs']) {
     await page.getByText(new RegExp(`^${tab}`)).last().click();

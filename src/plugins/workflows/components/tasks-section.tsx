@@ -13,6 +13,15 @@ import type { JournalEntry } from '../../../hooks/use-orcher-api';
 import { journaledTaskResult, stepResult } from './task-result';
 import { PayloadValue, hasPayload, type ShownPayload } from '../../../components/payload-value';
 
+/** One failed try of a task, as its TaskFailed journal entry recorded it */
+interface FailedAttempt {
+  attempt: number;
+  durationMs?: number;
+  error: string;
+  failureType?: string;
+  failedAt?: string;
+}
+
 interface TaskInfo {
   taskId: string;
   taskType: string;
@@ -26,6 +35,19 @@ interface TaskInfo {
   scheduledAt?: string;
   startedAt?: string;
   completedAt?: string;
+  /** Every failed try, oldest first; a task that later succeeded keeps them */
+  failedAttempts: FailedAttempt[];
+}
+
+/** The error text of a TaskFailed payload, whichever casing the engine wrote */
+function failureMessage(p: Record<string, unknown>): string {
+  const message = p.error_message ?? p.errorMessage ?? p.message ?? p.error;
+  return typeof message === 'string' ? message : '';
+}
+
+function optionalNumber(value: unknown): number | undefined {
+  const n = Number(value);
+  return value === undefined || value === null || Number.isNaN(n) ? undefined : n;
 }
 
 const STATUS_COLORS: Record<string, 'green' | 'red' | 'blue' | 'gray'> = {
@@ -60,6 +82,7 @@ function groupTasksFromJournal(entries: JournalEntry[]): TaskInfo[] {
         taskQueue: (p.input as any)?.task_queue ?? (p.taskQueue ?? '') as string,
         input: p.input as Record<string, unknown>,
         scheduledAt: entry.timestamp,
+        failedAttempts: [],
       });
     } else if (entry.eventType.includes('TaskStarted') || entry.eventType.includes('Taskstarted')) {
       const task = tasks.get(taskId);
@@ -72,16 +95,26 @@ function groupTasksFromJournal(entries: JournalEntry[]): TaskInfo[] {
       if (task) {
         task.status = 'completed';
         task.completedAt = (p.completedAt ?? p.completed_at ?? entry.timestamp) as string;
-        task.durationMs = Number(p.durationMs ?? p.duration_ms ?? 0);
+        task.durationMs = optionalNumber(p.durationMs ?? p.duration_ms);
         task.attempt = Number(p.executionAttempt ?? p.execution_attempt ?? 1);
         task.result = journaledTaskResult(p) ?? task.result;
       }
     } else if (entry.eventType.includes('TaskFailed') || entry.eventType.includes('Taskfailed')) {
       const task = tasks.get(taskId);
       if (task) {
+        const details = (p.error_details ?? p.errorDetails) as Record<string, unknown> | undefined;
+        const failed: FailedAttempt = {
+          attempt: Number(p.executionAttempt ?? p.execution_attempt ?? task.failedAttempts.length + 1),
+          durationMs: optionalNumber(p.durationMs ?? p.duration_ms),
+          error: failureMessage(p),
+          failureType: (details?.failure_type ?? details?.failureType) as string | undefined,
+          failedAt: (p.failedAt ?? p.failed_at ?? entry.timestamp) as string,
+        };
+        task.failedAttempts.push(failed);
         task.status = 'failed';
-        task.error = (p.message ?? p.error ?? '') as string;
-        task.attempt = Number(p.executionAttempt ?? p.execution_attempt ?? 1);
+        task.error = failed.error;
+        task.attempt = failed.attempt;
+        task.durationMs = failed.durationMs;
       }
     }
   }
@@ -90,9 +123,15 @@ function groupTasksFromJournal(entries: JournalEntry[]): TaskInfo[] {
 }
 
 function formatDuration(ms?: number): string {
-  if (!ms) return '—';
+  if (ms === undefined) return '—';
   if (ms < 1000) return `${ms}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
+}
+
+/** A time of day to the second, in the viewer's time zone */
+function formatTime(iso: string): string {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? iso : at.toLocaleTimeString(undefined, { hour12: false });
 }
 
 interface TasksSectionProps {
@@ -198,6 +237,31 @@ export function TasksSection({ entries }: TasksSectionProps) {
                     </Text>
                   </Table.Cell>
                 </Table.Row>
+
+                {task.failedAttempts.map((failed) => (
+                  <Table.Row key={`${task.taskId}-attempt-${failed.attempt}`} aria-label={`Attempt ${failed.attempt} of ${task.taskType || task.taskId}`}>
+                    <Table.Cell />
+                    <Table.Cell colSpan={5} style={{ whiteSpace: 'normal' }}>
+                      <Flex gap="3" align="baseline" style={{ fontSize: 11 }}>
+                        <Text style={{ color: 'var(--gray-9)', whiteSpace: 'nowrap', minWidth: 64 }}>
+                          Attempt {failed.attempt}
+                        </Text>
+                        <Text style={{ color: 'var(--gray-9)', whiteSpace: 'nowrap', minWidth: 48 }}>
+                          {formatDuration(failed.durationMs)}
+                        </Text>
+                        {failed.failedAt && (
+                          <Text style={{ color: 'var(--gray-8)', whiteSpace: 'nowrap', fontFamily: 'monospace' }}>
+                            {formatTime(failed.failedAt)}
+                          </Text>
+                        )}
+                        <Text style={{ color: 'var(--red-11)', wordBreak: 'break-word' }}>
+                          {failed.failureType ? `${failed.failureType}: ` : ''}
+                          {failed.error || 'failed with no message'}
+                        </Text>
+                      </Flex>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
 
                 {isExpanded && (
                   <Table.Row key={`${task.taskId}-detail`}>

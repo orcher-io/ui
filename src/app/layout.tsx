@@ -5,6 +5,7 @@ import '../styles/dark-theme.css';
 import '../styles/reactflow-overrides.css';
 import '../styles/table-overrides.css';
 import '../styles/global-font.css';
+import '../styles/narrow-screens.css';
 
 export const metadata: Metadata = {
   title: 'Orcher Dashboard',

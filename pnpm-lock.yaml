@@ -18,20 +18,20 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@18.3.1)
       '@orcher/workbench-core':
-        specifier: ^0.1.0
-        version: 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
+        specifier: ^0.1.1
+        version: 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
       '@orcher/workbench-di':
         specifier: ^0.1.0
         version: 0.1.0(react@18.3.1)
       '@orcher/workbench-plugin-api':
-        specifier: ^0.1.0
-        version: 0.1.0(react@18.3.1)
+        specifier: ^0.1.1
+        version: 0.1.1(react@18.3.1)
       '@orcher/workbench-plugin-breadcrumb-bar':
-        specifier: ^0.1.0
-        version: 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
+        specifier: ^0.1.1
+        version: 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
       '@orcher/workbench-plugin-explorer':
-        specifier: ^0.1.0
-        version: 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.1.1
+        version: 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@orcher/workbench-plugin-header':
         specifier: ^0.1.0
         version: 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -42,8 +42,8 @@ importers:
         specifier: ^0.1.1
         version: 0.1.1(react@18.3.1)
       '@orcher/workbench-ui':
-        specifier: ^0.1.0
-        version: 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.1.1
+        version: 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@orcher/workbench-window-manager':
         specifier: ^0.1.1
         version: 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
@@ -362,8 +362,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@orcher/workbench-core@0.1.0':
-    resolution: {integrity: sha512-g/dhmGd0OC0larvLxeQ147nruKs2gQCmgq1KuKruAZZq76SO8v1iq1u67GP5QUhLkDh/iVTOqrrDomoBBnBLNQ==}
+  '@orcher/workbench-core@0.1.1':
+    resolution: {integrity: sha512-Uqw4CFROJovzATiBp7uHL1wmt5CgWrXqu0IOePRos1v8oYTKg8E+iACH5KKvqDk7Cxwmq/UlIhjdzgUlQtQacw==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -378,13 +378,18 @@ packages:
     peerDependencies:
       react: '>=18.0.0'
 
-  '@orcher/workbench-plugin-breadcrumb-bar@0.1.0':
-    resolution: {integrity: sha512-IYI5HIw07DJRlr/KU2v8yBO75zJeXa3RW4YuBPQgGWnQYKSsEsSPk7+fRxD2eEn/44WtxHtZH/BhGcNwYDD2/Q==}
+  '@orcher/workbench-plugin-api@0.1.1':
+    resolution: {integrity: sha512-VGJ82w4XFQwpVF7OGm+K4aW4LtyN1fh8dlu5O9m4AsFuTmed1g2ObDZr6UEAbwj2dlGsP+od9V+roWuXfFy3Hg==}
     peerDependencies:
       react: '>=18.0.0'
 
-  '@orcher/workbench-plugin-explorer@0.1.0':
-    resolution: {integrity: sha512-aJzV0AvdPo3ocAkuRhsHC3aFBYqJQShRilL1GwH0rnZoHa6/Y292yBgGJg2oiMqwPFs+LuT8gMzr6t2oD/yhmA==}
+  '@orcher/workbench-plugin-breadcrumb-bar@0.1.1':
+    resolution: {integrity: sha512-IZO/8cvw7k/4pREVQyEUAJghjcH3JV/tL2NUKnRMM5SfEjajPMygk5NY444yZMGnmAvETE9UzPFKFR0I5KOGZA==}
+    peerDependencies:
+      react: '>=18.0.0'
+
+  '@orcher/workbench-plugin-explorer@0.1.1':
+    resolution: {integrity: sha512-jwq4+JMJTdartrI2/MmxkGI9+h5MFoWJws0cNRWd9TrIlJQFvfPoulOc8odAUwW4OI8VQZXhpE19Zn51hXUFGw==}
     peerDependencies:
       react: '>=18.0.0'
 
@@ -405,6 +410,12 @@ packages:
 
   '@orcher/workbench-ui@0.1.0':
     resolution: {integrity: sha512-jVckOb2GS0ROmoNNFEam3DS979eiHzUKHDqi0MzO2vWwF24ENqRl/V2BemfYVNkmaM9inN88xOwK+SjDx1fdFw==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+
+  '@orcher/workbench-ui@0.1.1':
+    resolution: {integrity: sha512-ABFT18H8uW2pjd7QGJ0VcRNfQDlcFbS6Q8nibRcpS8ZaUoZIk2GKcM1Y1JqAJNln6ahQ0PE5ER9NtH/AzVd03w==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -1679,12 +1690,12 @@ snapshots:
   '@next/swc-win32-x64-msvc@15.5.14':
     optional: true
 
-  '@orcher/workbench-core@0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))':
+  '@orcher/workbench-core@0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))':
     dependencies:
       '@orcher/workbench-di': 0.1.0(react@18.3.1)
-      '@orcher/workbench-plugin-api': 0.1.0(react@18.3.1)
+      '@orcher/workbench-plugin-api': 0.1.1(react@18.3.1)
       '@orcher/workbench-services': 0.1.1(react@18.3.1)
-      '@orcher/workbench-ui': 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@orcher/workbench-ui': 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@orcher/workbench-window-manager': 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
       '@radix-ui/react-icons': 1.3.2(react@18.3.1)
       '@radix-ui/themes': 3.3.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1706,10 +1717,15 @@ snapshots:
       '@orcher/workbench-di': 0.1.0(react@18.3.1)
       react: 18.3.1
 
-  '@orcher/workbench-plugin-breadcrumb-bar@0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))':
+  '@orcher/workbench-plugin-api@0.1.1(react@18.3.1)':
     dependencies:
-      '@orcher/workbench-plugin-api': 0.1.0(react@18.3.1)
-      '@orcher/workbench-ui': 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@orcher/workbench-di': 0.1.0(react@18.3.1)
+      react: 18.3.1
+
+  '@orcher/workbench-plugin-breadcrumb-bar@0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))':
+    dependencies:
+      '@orcher/workbench-plugin-api': 0.1.1(react@18.3.1)
+      '@orcher/workbench-ui': 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@orcher/workbench-window-manager': 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(immer@11.1.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
       '@radix-ui/react-icons': 1.3.2(react@18.3.1)
       '@radix-ui/themes': 3.3.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -1722,11 +1738,11 @@ snapshots:
       - react-dom
       - use-sync-external-store
 
-  '@orcher/workbench-plugin-explorer@0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@orcher/workbench-plugin-explorer@0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@orcher/workbench-plugin-api': 0.1.0(react@18.3.1)
+      '@orcher/workbench-plugin-api': 0.1.1(react@18.3.1)
       '@orcher/workbench-services': 0.1.1(react@18.3.1)
-      '@orcher/workbench-ui': 0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@orcher/workbench-ui': 0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
     transitivePeerDependencies:
       - '@types/react'
@@ -1765,6 +1781,17 @@ snapshots:
   '@orcher/workbench-ui@0.1.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@orcher/workbench-plugin-api': 0.1.0(react@18.3.1)
+      '@radix-ui/react-icons': 1.3.2(react@18.3.1)
+      '@radix-ui/themes': 3.3.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+      - '@types/react-dom'
+
+  '@orcher/workbench-ui@0.1.1(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@orcher/workbench-plugin-api': 0.1.1(react@18.3.1)
       '@radix-ui/react-icons': 1.3.2(react@18.3.1)
       '@radix-ui/themes': 3.3.0(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
