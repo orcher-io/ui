@@ -196,9 +196,10 @@ export function useWorkflowStatus(workflowId: string) {
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
-  const refresh = useCallback(async () => {
+  // A quiet refresh, as a live view makes, keeps what is shown until the new answer is in
+  const refresh = useCallback(async (options?: { quiet?: boolean }) => {
     if (!workflowId) return;
-    setLoading(true);
+    if (options?.quiet !== true) setLoading(true);
     setFailure(null);
     try {
       const res = await apiFetch(`/api/workflows/${workflowId}`);
@@ -319,9 +320,10 @@ export function useJournal(workflowId: string, executionId: string) {
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<ApiError | null>(null);
 
-  const refresh = useCallback(async () => {
+  // A quiet refresh, as a live view makes, keeps what is shown until the new answer is in
+  const refresh = useCallback(async (options?: { quiet?: boolean }) => {
     if (!workflowId) return;
-    setLoading(true);
+    if (options?.quiet !== true) setLoading(true);
     setFailure(null);
     try {
       const res = await apiFetch(`/api/workflows/${workflowId}/journal`);
