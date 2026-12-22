@@ -337,7 +337,7 @@ export function ReleasesPage() {
 
   return (
     <Flex direction="column" style={{ height: '100%' }}>
-      <Flex p="3" gap="3" align="center" style={{ borderBottom: '1px solid var(--gray-a5)', flexShrink: 0 }}>
+      <Flex p="3" gap="3" align="center" wrap="wrap" style={{ borderBottom: '1px solid var(--gray-a5)', flexShrink: 0 }}>
         <Heading size="3">Releases</Heading>
         <HelpTip
           content="A run stays on the release (worker version) that started it. Check a new release against a queue's open runs before you make it the one new runs bind to."

@@ -65,8 +65,8 @@ export function OrcherFooterLeft() {
           {connected ? 'Connected' : 'Reconnecting…'}
         </Text>
       </Flex>
-      <Text style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>
-      <Text style={{ fontSize: 11, color: 'var(--gray-8)', fontFamily: 'monospace' }}>
+      <Text className="orcher-wide-only" style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>
+      <Text className="orcher-wide-only" style={{ fontSize: 11, color: 'var(--gray-8)', fontFamily: 'monospace' }}>
         {gatewayUrl ? gatewayUrl.replace(/^https?:\/\//, '') : '...'}
       </Text>
       {globalNamespace !== 'all' && (
@@ -96,10 +96,10 @@ export function OrcherFooterRight() {
 
   return (
     <Flex align="center" gap="3" style={{ height: '100%' }}>
-      <Text style={{ fontSize: 11, color: 'var(--gray-8)', fontFamily: 'monospace' }}>
+      <Text className="orcher-wide-only" style={{ fontSize: 11, color: 'var(--gray-8)', fontFamily: 'monospace' }}>
         {time}
       </Text>
-      <Text style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>
+      <Text className="orcher-wide-only" style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>
       <Box
         onClick={toggleTheme}
         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--gray-9)' }}
@@ -110,8 +110,8 @@ export function OrcherFooterRight() {
           : <MoonIcon width={12} height={12} />
         }
       </Box>
-      <Text style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>
-      <Text style={{ fontSize: 11, color: 'var(--gray-8)' }}>
+      <Text className="orcher-wide-only" style={{ fontSize: 11, color: 'var(--gray-7)' }}>|</Text>
+      <Text className="orcher-wide-only" style={{ fontSize: 11, color: 'var(--gray-8)' }}>
         Dashboard v{DASHBOARD_VERSION}
       </Text>
     </Flex>

@@ -64,24 +64,16 @@ function recordResponse(file: string, key: string, status: number, body: string)
 }
 
 /** The views in the activity bar, top to bottom (src/app/page.tsx) */
-const VIEWS = ['Namespaces', 'Workflows', 'Executions', 'Schedules', 'Workers', 'Releases', 'Batch Operations'] as const;
-export type View = (typeof VIEWS)[number];
+export type View = 'Namespaces' | 'Workflows' | 'Executions' | 'Schedules' | 'Workers' | 'Releases' | 'Batch Operations';
 
-/**
- * Open a view from the activity bar. Its items carry their names only in a
- * tooltip, so the item is found by its place and checked by its tooltip.
- */
+/** Open a view from the activity bar, by its name */
 export async function openView(page: Page, view: View): Promise<void> {
-  const item = page.locator('[data-state] > div[style*="width: 36px"]').nth(VIEWS.indexOf(view));
-  await item.hover();
-  await expect(page.getByRole('tooltip').first()).toHaveText(view);
-  await item.click();
+  await page.getByRole('navigation', { name: 'Activity bar' }).getByRole('button', { name: view, exact: true }).click();
 }
 
 /** Choose an item of the settings menu, the gear below the views */
 export async function openSettingsItem(page: Page, label: 'API keys' | 'Engine'): Promise<void> {
-  const gear = page.locator('[data-state] > div[style*="width: 36px"]').nth(VIEWS.length);
-  await gear.click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   // The gear opens a menu, not a tooltip: its first item says it opened
   await expect(page.getByText('Preferences', { exact: true })).toBeVisible();
   await page.getByText(label, { exact: true }).click();

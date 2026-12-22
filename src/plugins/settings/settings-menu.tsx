@@ -13,7 +13,9 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ExitIcon,
+  TextAlignLeftIcon,
 } from '@radix-ui/react-icons';
+import { useActivityBarLabels } from '@/lib/activity-bar-labels';
 import { useTheme, type ThemeAppearance } from '@orcher/workbench-ui';
 import { KeyRound, ServerCog } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -147,6 +149,7 @@ function SubMenuItem({
 
 export function SettingsMenu({ onOpenSettings, onOpenApiKeys, onOpenEngine, onSignOut }: SettingsMenuProps) {
   const { appearance, setTheme } = useTheme();
+  const [showLabels, setShowLabels] = useActivityBarLabels();
 
   const storedPref = typeof window !== 'undefined' ? localStorage.getItem('workbench-theme') : null;
   const isSystem = !storedPref;
@@ -196,6 +199,12 @@ export function SettingsMenu({ onOpenSettings, onOpenApiKeys, onOpenEngine, onSi
         <SubMenuItem icon={<SunIcon width={13} height={13} />} label="Light" active={appearance === 'light' && !isSystem} onClick={() => handleTheme('light')} />
         <SubMenuItem icon={<DesktopIcon width={13} height={13} />} label="System" active={isSystem} onClick={() => handleTheme('system')} />
       </MenuItem>
+      <MenuItem
+        icon={<TextAlignLeftIcon width={14} height={14} />}
+        label="Show labels"
+        active={showLabels}
+        onClick={() => setShowLabels(!showLabels)}
+      />
 
       <Separator size="4" my="1" />
 

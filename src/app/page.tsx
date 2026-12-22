@@ -10,7 +10,7 @@ import {
   type TabState,
 } from '@orcher/workbench-core';
 import type { ActivityBarItem } from '@orcher/workbench-ui';
-import { CommandPalette, useCommandPalette, Drawer, ToastProvider, type CommandItem } from '@orcher/workbench-ui';
+import { CommandPalette, useCommandPalette, Drawer, ToastProvider, useNarrowScreen, type CommandItem } from '@orcher/workbench-ui';
 
 // Platform built-in plugins
 import { headerDefinition, headerModule, Header } from '@orcher/workbench-plugin-header';
@@ -153,6 +153,7 @@ interface DrawerState {
 
 import { DrawerContext, useDrawer } from '@/contexts/drawer-context';
 import { orcherIconResolver, orcherActivityIcon } from '@/icons';
+import { useActivityBarLabels } from '@/lib/activity-bar-labels';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { EngineSignInGate } from '@/components/engine-sign-in';
 import { apiFetch, setApiTransport, engineTransport } from '@/lib/api-transport';
@@ -804,12 +805,23 @@ function OrcherShell() {
     [openSettingsTab, openApiKeysTab, openEngineTab],
   );
 
+  const [activityBarLabels] = useActivityBarLabels();
+  // On a phone the sidebar covers the page, so it closes once a page is chosen
+  const narrow = useNarrowScreen();
+
   const sidebarContent = useMemo(() => {
     if (sidebarActive === 'workflows') {
-      return <WorkflowsSidebar openTab={openTab} />;
+      return (
+        <WorkflowsSidebar
+          openTab={(tab) => {
+            openTab(tab);
+            if (narrow) setSidebarActive(null);
+          }}
+        />
+      );
     }
     return null;
-  }, [sidebarActive, openTab]);
+  }, [sidebarActive, openTab, narrow]);
 
   const drawerElement = (
     <Drawer
@@ -852,6 +864,7 @@ function OrcherShell() {
         breadcrumbBar={<BreadcrumbBar formatLabel={breadcrumbLabel} />}
         activityBarItems={activityBarItems}
         activityBarBottomItems={activityBarBottomItems}
+        activityBarLabels={activityBarLabels}
         showLeftSidebar={sidebarActive !== null}
         leftSidebar={sidebarContent}
         sidebarTitle={sidebarActive === 'workflows' ? 'Workflows' : undefined}
