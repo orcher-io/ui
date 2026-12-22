@@ -37,6 +37,10 @@ export interface AgentCall {
   parentStepId?: string;
   status: 'scheduled' | 'running' | 'completed' | 'failed';
   scheduledAt: string;
+  /** When a worker first took it, as epoch ms */
+  startedMs?: number;
+  /** When its last attempt ended, as epoch ms */
+  endedMs?: number;
   /** The task's input, when the engine journals more than its size */
   prompt?: ShownPayload;
   answer?: ShownPayload;
@@ -129,10 +133,15 @@ export function agentCalls(entries: JournalEntry[]): AgentCall[] {
     if (!call) continue;
     if (type.includes('TaskStarted')) {
       call.status = 'running';
+      call.startedMs ??= Date.parse(entry.timestamp);
     } else if (type.includes('TaskCompleted') || type.includes('TaskFailed')) {
       const failed = type.includes('TaskFailed');
       call.attempts = Math.max(call.attempts + 1, num(p.execution_attempt));
       call.durationMs += num(p.duration_ms);
+      const ended = Date.parse(str(p.completed_at) ?? entry.timestamp);
+      call.endedMs = ended;
+      // Engines that journal no TaskStarted: the attempt began its duration before it ended
+      call.startedMs ??= ended - num(p.duration_ms);
       call.usage = addUsage(call.usage, usageOf(p));
       if (failed) {
         // A failure that is retried leaves the call running; the last word wins

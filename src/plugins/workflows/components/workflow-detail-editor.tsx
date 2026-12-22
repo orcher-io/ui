@@ -179,6 +179,13 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
   useEffect(() => {
     if (agentRun && !pickedTab.current) setActiveTab('agent');
   }, [agentRun]);
+  // While an agent runs, its calls come in as the journal grows
+  const followAgent = waiting && activeTab === 'agent';
+  useEffect(() => {
+    if (!followAgent) return;
+    const timer = setInterval(() => { refreshJournal({ quiet: true }); refresh({ quiet: true }); }, 2000);
+    return () => clearInterval(timer);
+  }, [followAgent, refreshJournal, refresh]);
 
   if (loading) {
     return <DetailSkeleton />;
@@ -392,7 +399,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
       <Box style={{ flex: 1, overflow: 'auto' }}>
         {activeTab === 'agent' && (
           <Box p="3">
-            <AgentSection entries={journalEntries} />
+            <AgentSection entries={journalEntries} live={waiting} />
           </Box>
         )}
 
