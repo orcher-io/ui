@@ -5,7 +5,7 @@
  * `orcher.llm` header as JSON, which an SDK or a framework adapter writes
  * ({kind, provider, model, tool_name, parent_step_id}). What an attempt used
  * comes as `usage` on its TaskCompleted or TaskFailed entry. The answer is the
- * task's result; the prompt is the task's input, when the engine journals it.
+ * task's result; the prompt is the task's input (engine 0.7.16 and later).
  * Time is each attempt's own duration.
  */
 import type { JournalEntry } from '../../../hooks/use-orcher-api';
@@ -79,12 +79,15 @@ function addUsage(into: CallUsage | undefined, more: CallUsage | undefined): Cal
   };
 }
 
-/** A journaled input that is more than a byte count */
+/**
+ * The task's input as the journal keeps it (`input.value`): as the data
+ * converter wrote it, sealed when encrypted. Engines before it was journaled
+ * give only the size (`input.input`), and `null` means no input.
+ */
 function promptOf(p: Payload): ShownPayload | undefined {
   const input = p.input as Payload | undefined;
-  const value = input && typeof input === 'object' ? input.input : undefined;
-  if (value === undefined || (typeof value === 'string' && /^\d+ bytes$/.test(value))) return undefined;
-  return { value };
+  if (!input || typeof input !== 'object' || !('value' in input) || input.value === null) return undefined;
+  return { value: input.value };
 }
 
 /** The run's calls, in the order they were made; empty for a run that made none */

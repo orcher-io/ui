@@ -129,7 +129,7 @@ function CallRow({ call, open, onToggle }: { call: AgentCall; open: boolean; onT
           <Block
             label={tool ? 'Arguments' : 'Prompt'}
             payload={call.prompt}
-            empty="This engine journals only the size of a task's input."
+            empty="Not recorded: this run was journaled by an engine that kept only the input's size."
           />
           {call.status === 'failed' && call.error ? (
             <Box>
