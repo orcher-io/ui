@@ -4,6 +4,7 @@ import '../styles/light-theme.css';
 import '../styles/dark-theme.css';
 import '../styles/reactflow-overrides.css';
 import '../styles/table-overrides.css';
+import '../styles/agent-view.css';
 import '../styles/global-font.css';
 
 export const metadata: Metadata = {

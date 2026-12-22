@@ -58,6 +58,8 @@
     "framer-motion": "^11.15.0",
     "lucide-react": "^1.7.0",
     "react-chartjs-2": "^5.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "zustand": "^5.0.0"
   },
   "peerDependencies": {
