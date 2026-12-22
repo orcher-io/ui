@@ -5,7 +5,7 @@
  * `orcher.llm` header as JSON, which an SDK or a framework adapter writes
  * ({kind, provider, model, tool_name, parent_step_id}). What an attempt used
  * comes as `usage` on its TaskCompleted or TaskFailed entry. The answer is the
- * task's result; the prompt is the task's input (engine 0.7.16 and later).
+ * task's result; the prompt is the task's input, on engines that journal it.
  * Time is each attempt's own duration.
  */
 import type { JournalEntry } from '../../../hooks/use-orcher-api';
