@@ -12,12 +12,18 @@ export interface ConfirmDialogProps {
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   title: string;
+  /** The question; with `children`, only the dialog's description for screen readers */
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'default' | 'danger';
   icon?: ReactNode;
   loading?: boolean;
+  /** Shown in place of the message, for a dialog that asks for more than a yes */
+  children?: ReactNode;
+  /** Keeps the confirm button off until the body has what it needs */
+  confirmDisabled?: boolean;
+  width?: number;
 }
 
 export function ConfirmDialog({
@@ -31,6 +37,9 @@ export function ConfirmDialog({
   variant = 'default',
   icon,
   loading = false,
+  children,
+  confirmDisabled = false,
+  width = 400,
 }: ConfirmDialogProps) {
   const [pos, setPos] = useState({ x: -1, y: -1 });
   const [isDragging, setIsDragging] = useState(false);
@@ -42,11 +51,11 @@ export function ConfirmDialog({
   useEffect(() => {
     if (open) {
       setPos({
-        x: Math.max(0, (window.innerWidth - 400) / 2),
+        x: Math.max(0, (window.innerWidth - width) / 2),
         y: Math.max(0, (window.innerHeight - 200) / 3),
       });
     }
-  }, [open]);
+  }, [open, width]);
 
   // Lock scroll + escape
   useEffect(() => {
@@ -97,6 +106,9 @@ export function ConfirmDialog({
         <Theme appearance={appearance} accentColor="gray">
           {/* Dialog */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
@@ -104,7 +116,7 @@ export function ConfirmDialog({
             style={{
               position: 'fixed',
               left: pos.x, top: pos.y,
-              width: 400, zIndex: 99999,
+              width: `min(${width}px, calc(100vw - 16px))`, zIndex: 99999,
               display: 'flex', flexDirection: 'column',
               backgroundColor: 'var(--gray-1)',
               borderRadius: 0,
@@ -131,21 +143,25 @@ export function ConfirmDialog({
               </Button>
             </Box>
 
-            {/* Content */}
-            <Flex gap="3" align="start" style={{ padding: '16px' }}>
-              <Box style={{
-                flexShrink: 0, marginTop: 2,
-                color: variant === 'danger' ? 'var(--red-9)' : 'var(--gray-9)',
-              }}>
-                {icon ?? (variant === 'danger'
-                  ? <ExclamationTriangleIcon width={18} height={18} />
-                  : <InfoCircledIcon width={18} height={18} />
-                )}
-              </Box>
-              <Text style={{ fontSize: 13, color: 'var(--gray-11)', lineHeight: 1.5 }}>
-                {message}
-              </Text>
-            </Flex>
+            {/* Content: a custom body takes the full width, with no icon */}
+            {children ? (
+              <Box style={{ padding: 16 }}>{children}</Box>
+            ) : (
+              <Flex gap="3" align="start" style={{ padding: '16px' }}>
+                <Box style={{
+                  flexShrink: 0, marginTop: 2,
+                  color: variant === 'danger' ? 'var(--red-9)' : 'var(--gray-9)',
+                }}>
+                  {icon ?? (variant === 'danger'
+                    ? <ExclamationTriangleIcon width={18} height={18} />
+                    : <InfoCircledIcon width={18} height={18} />
+                  )}
+                </Box>
+                <Text style={{ fontSize: 13, color: 'var(--gray-11)', lineHeight: 1.5 }}>
+                  {message}
+                </Text>
+              </Flex>
+            )}
 
             {/* Footer */}
             <Flex gap="2" justify="end" style={{ padding: '12px 16px' }}>
@@ -157,7 +173,7 @@ export function ConfirmDialog({
                 color={variant === 'danger' ? 'red' : 'gray'}
                 highContrast={variant !== 'danger'}
                 onClick={handleConfirm}
-                disabled={confirming || loading}
+                disabled={confirming || loading || confirmDisabled}
               >
                 {confirming ? 'Processing...' : confirmLabel}
               </Button>

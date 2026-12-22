@@ -1,12 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Box, Button, Code, Dialog, Flex, RadioGroup, Text, TextField } from '@radix-ui/themes';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Box, Code, Flex, Text, TextField } from '@radix-ui/themes';
+import { InfoCircledIcon } from '@radix-ui/react-icons';
+import { GitBranch, Rocket, Shuffle, type LucideIcon } from 'lucide-react';
 import { useToastActions } from '@orcher/workbench-ui';
 import { apiFetch } from '@/lib/api-transport';
+import { ConfirmDialog } from '../../../components/confirm-dialog';
+import { IconTile } from '../../../components/icon-tile';
 import { apiRebindWorkflow } from '../../../hooks/use-orcher-api';
 
-type Choice = 'current' | 'any' | 'other';
+type Choice = 'current' | 'other' | 'any';
 
 interface MoveToReleaseDialogProps {
   open: boolean;
@@ -28,6 +32,64 @@ async function readCurrentRelease(taskQueue: string, namespace: string): Promise
   return (await res.json()).currentVersionId ?? null;
 }
 
+/** One choice: a square row with an icon tile, a name and what it does */
+function Option({
+  value,
+  choice,
+  onChoose,
+  icon,
+  color,
+  title,
+  disabled,
+  children,
+}: {
+  value: Choice;
+  choice: Choice;
+  onChoose: (choice: Choice) => void;
+  icon: LucideIcon;
+  color: string;
+  title: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const chosen = value === choice;
+  const choose = () => !disabled && onChoose(value);
+  return (
+    <Flex
+      role="radio"
+      aria-checked={chosen}
+      aria-disabled={disabled || undefined}
+      aria-label={title}
+      tabIndex={chosen ? 0 : -1}
+      gap="3"
+      align="start"
+      onClick={choose}
+      onKeyDown={(e: KeyboardEvent) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          choose();
+        }
+      }}
+      style={{
+        padding: '10px 12px',
+        cursor: disabled ? 'default' : 'pointer',
+        opacity: disabled ? 0.5 : 1,
+        background: chosen ? 'var(--gray-a3)' : 'transparent',
+        boxShadow: chosen ? 'inset 2px 0 0 var(--gray-12)' : undefined,
+        transition: 'background 0.1s',
+      }}
+    >
+      <IconTile icon={icon} color={color} size={28} />
+      <Box style={{ flex: 1, minWidth: 0 }}>
+        <Text as="div" style={{ fontSize: 12, fontWeight: 500, color: 'var(--gray-12)' }}>
+          {title}
+        </Text>
+        <Box style={{ fontSize: 12, color: 'var(--gray-10)', lineHeight: 1.45, marginTop: 2 }}>{children}</Box>
+      </Box>
+    </Flex>
+  );
+}
+
 /**
  * Move a running run to another release, or let any release take it. For a run
  * stuck on a release whose workers are gone: the release it moves to replays
@@ -43,10 +105,10 @@ export function MoveToReleaseDialog({
   onMoved,
 }: MoveToReleaseDialogProps) {
   const [current, setCurrent] = useState<string | null>(null);
-  const [choice, setChoice] = useState<Choice>('any');
+  const [choice, setChoice] = useState<Choice>('other');
   const [other, setOther] = useState('');
-  const [moving, setMoving] = useState(false);
   const toast = useToastActions();
+  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open || !taskQueue) return;
@@ -58,12 +120,15 @@ export function MoveToReleaseDialog({
     });
   }, [open, taskQueue, namespace, boundVersionId]);
 
+  useEffect(() => {
+    if (open && choice === 'other') input.current?.focus();
+  }, [open, choice]);
+
   const target = choice === 'current' ? current : choice === 'other' ? other.trim() || null : null;
   const ready = choice === 'any' || Boolean(target);
   const unchanged = boundVersionId !== undefined && target === boundVersionId;
 
   const move = async () => {
-    setMoving(true);
     try {
       await apiRebindWorkflow(executionId, target);
       toast.success(target ? `Moved to release ${target}` : 'Any release may take the run now');
@@ -71,78 +136,94 @@ export function MoveToReleaseDialog({
       onMoved();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'The run could not be moved');
-    } finally {
-      setMoving(false);
     }
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content maxWidth="460px" style={{ borderRadius: 0 }}>
-        <Dialog.Title size="3">Move to another release</Dialog.Title>
-        <Dialog.Description size="2" color="gray" mb="3">
+    <ConfirmDialog
+      open={open}
+      onClose={() => onOpenChange(false)}
+      onConfirm={move}
+      title="Move to another release"
+      message="Choose the release that takes this run's next steps"
+      confirmLabel="Move run"
+      confirmDisabled={!ready || unchanged}
+      width={440}
+    >
+      <Flex direction="column" gap="3">
+        <Flex align="center" gap="2" style={{ fontSize: 12, color: 'var(--gray-11)' }}>
+          <Text style={{ color: 'var(--gray-9)' }}>Now</Text>
           {boundVersionId ? (
-            <>
-              Only workers of <Code>{boundVersionId}</Code> take this run&apos;s next steps.
-            </>
+            <Code size="1" variant="soft" color="gray">{boundVersionId}</Code>
           ) : boundVersionId === null ? (
-            'Any release may take this run now.'
+            <Text>not bound: any release may take it</Text>
           ) : (
-            'Choose which release takes this run’s next steps.'
-          )}{' '}
-          The release you choose replays the run&apos;s history, so its code must match it, or its workers refuse
-          the run.
-        </Dialog.Description>
+            <Text>unknown on this engine</Text>
+          )}
+        </Flex>
 
-        <RadioGroup.Root
-          value={choice}
-          onValueChange={(v) => setChoice(v as Choice)}
-          aria-label="Release to move to"
-        >
-          <Flex direction="column" gap="2">
-            {current && (
-              <RadioGroup.Item value="current">
-                The queue&apos;s current release <Code>{current}</Code>
-              </RadioGroup.Item>
-            )}
-            <RadioGroup.Item value="other">Another release</RadioGroup.Item>
-            {choice === 'other' && (
-              <Box pl="5">
+        <Box role="radiogroup" aria-label="Release to move to" style={{ border: '1px solid var(--gray-a5)' }}>
+          {current && (
+            <Option
+              value="current"
+              choice={choice}
+              onChoose={setChoice}
+              icon={Rocket}
+              color="green"
+              title="Current release"
+              disabled={current === boundVersionId}
+            >
+              <Code size="1" variant="ghost">{current}</Code>, where new runs on{' '}
+              <Code size="1" variant="ghost">{taskQueue}</Code> go
+            </Option>
+          )}
+          <Box style={{ borderTop: current ? '1px solid var(--gray-a4)' : undefined }}>
+            <Option value="other" choice={choice} onChoose={setChoice} icon={GitBranch} color="blue" title="Another release">
+              {choice === 'other' ? (
                 <TextField.Root
+                  ref={input}
                   size="1"
-                  placeholder="Release, e.g. build-42"
+                  mt="1"
+                  placeholder="Release name, e.g. build-42"
                   aria-label="Release name"
                   value={other}
                   onChange={(e) => setOther(e.target.value)}
-                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  style={{ borderRadius: 0, fontFamily: 'var(--code-font-family)' }}
                 />
-              </Box>
-            )}
-            <RadioGroup.Item value="any">Any release (unbind)</RadioGroup.Item>
-          </Flex>
-        </RadioGroup.Root>
+              ) : (
+                'A release you name, such as one you are about to start'
+              )}
+            </Option>
+          </Box>
+          <Box style={{ borderTop: '1px solid var(--gray-a4)' }}>
+            <Option
+              value="any"
+              choice={choice}
+              onChoose={setChoice}
+              icon={Shuffle}
+              color="gray"
+              title="Any release"
+              disabled={boundVersionId === null}
+            >
+              Unbind it: the next worker to take it binds it to its own release
+            </Option>
+          </Box>
+        </Box>
 
         {unchanged && (
-          <Text as="p" size="1" color="gray" mt="2">
-            The run is already bound to that release.
-          </Text>
+          <Text style={{ fontSize: 12, color: 'var(--gray-10)' }}>The run is already bound to that release.</Text>
         )}
 
-        <Text as="p" size="1" color="gray" mt="3">
-          Not sure the code matches? Check the release on the Releases page first.
-        </Text>
-
-        <Flex gap="2" mt="4" justify="end">
-          <Dialog.Close>
-            <Button variant="soft" color="gray" size="1">
-              Cancel
-            </Button>
-          </Dialog.Close>
-          <Button size="1" onClick={move} disabled={!ready || unchanged || moving} loading={moving}>
-            Move run
-          </Button>
+        <Flex gap="2" align="start" style={{ fontSize: 12, color: 'var(--gray-10)', lineHeight: 1.45 }}>
+          <InfoCircledIcon width={14} height={14} style={{ flexShrink: 0, marginTop: 2 }} />
+          <Text>
+            The release replays this run&apos;s history. If its code differs, its workers refuse the run. Check the
+            release on the Releases page first.
+          </Text>
         </Flex>
-      </Dialog.Content>
-    </Dialog.Root>
+      </Flex>
+    </ConfirmDialog>
   );
 }

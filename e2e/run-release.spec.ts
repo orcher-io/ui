@@ -29,7 +29,7 @@ test('a running run can be moved to another release, and unbound again', async (
   await expect(details).toHaveText('build-e2e');
 
   await move(async () => {
-    await page.getByRole('radio', { name: 'Any release (unbind)' }).click();
+    await page.getByRole('radio', { name: 'Any release' }).click();
   });
   await expect(details).toHaveText('any (not bound)');
 });
