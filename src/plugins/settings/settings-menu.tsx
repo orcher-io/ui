@@ -2,7 +2,7 @@
 
 import { DASHBOARD_VERSION } from '@/lib/version';
 import { useState } from 'react';
-import { Box, Text, Flex, Separator } from '@radix-ui/themes';
+import { Box, Text, Flex, Separator, Popover } from '@radix-ui/themes';
 import {
   GearIcon,
   SunIcon,
@@ -15,10 +15,15 @@ import {
   ExitIcon,
 } from '@radix-ui/react-icons';
 import { useTheme, type ThemeAppearance } from '@orcher/workbench-ui';
+import { KeyRound, ServerCog } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface SettingsMenuProps {
   onOpenSettings: () => void;
+  /** Opens the API keys page */
+  onOpenApiKeys: () => void;
+  /** Opens the page on the connected engine's version and health */
+  onOpenEngine: () => void;
   /** Offered when the app signed in with a credential it can drop */
   onSignOut?: () => void;
 }
@@ -140,7 +145,7 @@ function SubMenuItem({
   );
 }
 
-export function SettingsMenu({ onOpenSettings, onSignOut }: SettingsMenuProps) {
+export function SettingsMenu({ onOpenSettings, onOpenApiKeys, onOpenEngine, onSignOut }: SettingsMenuProps) {
   const { appearance, setTheme } = useTheme();
 
   const storedPref = typeof window !== 'undefined' ? localStorage.getItem('workbench-theme') : null;
@@ -166,12 +171,19 @@ export function SettingsMenu({ onOpenSettings, onSignOut }: SettingsMenuProps) {
         </Text>
       </Box>
 
-      <MenuItem
-        icon={<GearIcon width={14} height={14} />}
-        label="Preferences"
-        shortcut="⌘,"
-        onClick={onOpenSettings}
-      />
+      {/* An item that opens a page closes the menu */}
+      <Popover.Close>
+        <Box>
+          <MenuItem
+            icon={<GearIcon width={14} height={14} />}
+            label="Preferences"
+            shortcut="⌘,"
+            onClick={onOpenSettings}
+          />
+          <MenuItem icon={<KeyRound size={14} />} label="API keys" onClick={onOpenApiKeys} />
+          <MenuItem icon={<ServerCog size={14} />} label="Engine" onClick={onOpenEngine} />
+        </Box>
+      </Popover.Close>
 
       <Separator size="4" my="1" />
 

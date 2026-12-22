@@ -78,6 +78,9 @@ function vendoredByNext() {
 /** @type {import('next').NextConfig} */
 const baseConfig = {
   reactStrictMode: true,
+  // Next's dev badge sits over the bottom of the activity bar, where the
+  // settings gear is, so it is left out; build errors still show in an overlay
+  devIndicators: false,
   // Allow an isolated build dir (e.g. to run a second dev server without
   // clobbering the primary .next). Defaults to the standard .next.
   distDir: process.env.NEXT_DIST_DIR || '.next',

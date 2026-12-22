@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   Settings,
+  KeyRound,
   Layers,
   Workflow,
   Zap,
@@ -16,6 +17,7 @@ import {
   FileText,
   Component,
   Tag,
+  ServerCog,
 } from 'lucide-react';
 
 /**
@@ -47,6 +49,10 @@ export function orcherIconResolver(iconId: string, size = 14): React.ReactElemen
       return <SquareStack {...props} />;
     case 'releases':
       return <Tag {...props} />;
+    case 'engine':
+      return <ServerCog {...props} />;
+    case 'api-keys':
+      return <KeyRound {...props} />;
     case 'workflow-detail':
       return <Component {...props} />;
     case 'rocket':

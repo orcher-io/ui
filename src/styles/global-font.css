@@ -78,3 +78,15 @@
 .detail-row-label:hover .help-tip-icon {
   opacity: 1 !important;
 }
+
+/* A live indicator's breathing dot, such as a run log that follows new lines */
+@keyframes orcher-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.orcher-live-dot {
+  animation: orcher-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orcher-live-dot { animation: none; }
+}

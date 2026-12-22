@@ -22,12 +22,17 @@ import {
   getExecutionPending,
   getTaskQueue,
   getExecutionLogs,
+  streamExecutionLogs,
   getCurrentRelease,
   getExecutionStatus,
   getNamespace,
   getReleaseCheck,
   getSchedule,
   getSystemInfo,
+  getSystemStatus,
+  listApiKeys,
+  createApiKey,
+  revokeApiKey,
   listBatchOperations,
   listExecutions,
   listNamespaces,
@@ -244,6 +249,17 @@ route('GET', '/api/workflows/:id/logs', (_req, { id }) =>
   attempt('Failed to get execution logs', async () => json({ logs: await getExecutionLogs(id) })),
 );
 
+// Passed through as the engine sends it: a stream of events, not one answer
+route('GET', '/api/workflows/:id/logs/stream', (req, { id }) =>
+  attempt('Failed to follow execution logs', async () => {
+    const res = await streamExecutionLogs(id, req.signal);
+    return new Response(res.body, {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+    });
+  }),
+);
+
 route('POST', '/api/workflows/:id/cancel', (req, { id }) =>
   attempt('Failed to cancel workflow', async () => {
     const body = await req.json().catch(() => ({}));
@@ -414,6 +430,27 @@ route('GET', '/api/config', async () =>
 // The engine itself: its name and version
 route('GET', '/api/system/info', () =>
   attempt('Failed to read the engine version', async () => json(await getSystemInfo())),
+);
+
+// How the engine's parts are: its API, database and orchestrator
+route('GET', '/api/system/status', () =>
+  attempt('Failed to read the engine status', async () => json(await getSystemStatus())),
+);
+
+// The engine's own API keys
+route('GET', '/api/api-keys', () =>
+  attempt('Failed to list API keys', async () => json(await listApiKeys())),
+);
+
+route('POST', '/api/api-keys', (req) =>
+  attempt('Failed to create the API key', async () => json(await createApiKey(await req.json()), 201)),
+);
+
+route('DELETE', '/api/api-keys/:id', (_req, { id }) =>
+  attempt('Failed to revoke the API key', async () => {
+    await revokeApiKey(id);
+    return json({ revoked: id });
+  }),
 );
 
 /** Answer a dashboard `/api/*` request; 404 for a path no route claims. */
