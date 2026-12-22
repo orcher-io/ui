@@ -48,6 +48,7 @@ import { SchedulesTable, ScheduleDetail } from '@/plugins/schedules';
 import { WorkersTable, WorkerDetail } from '@/plugins/workers';
 import { ReleasesPage } from '@/plugins/releases';
 import { BatchOperationsTable } from '@/plugins/batch';
+import { ApiKeysPage, EnginePage } from '@/plugins/engine';
 import { WorkflowsOverview } from '@/plugins/overview';
 import { NamespacesTable } from '@/plugins/namespaces';
 import {
@@ -227,6 +228,10 @@ function renderEditor(tab: TabState): ReactNode {
         return <ReleasesPage />;
       case 'orcher.batch-operations':
         return <BatchOperationsTable />;
+      case 'orcher.engine':
+        return <EnginePage />;
+      case 'orcher.api-keys':
+        return <ApiKeysPage />;
       case 'orcher.workflow-detail':
         return <WorkflowDetailEditorWrapper workflowId={workflowIdFromUri(tab.uri)} />;
       case 'orcher.journal-viewer':
@@ -330,6 +335,20 @@ const plugins = [
 ];
 
 
+// Breadcrumb names for path segments that don't read well capitalised
+const BREADCRUMB_LABELS: Record<string, string> = {
+  'api-keys': 'API keys',
+  'batch-operations': 'Batch operations',
+};
+
+/** A tab address's segment as its breadcrumb shows it */
+function breadcrumbLabel(segment: string, index: number): string {
+  const known = BREADCRUMB_LABELS[segment];
+  if (known) return known;
+  const label = segment.charAt(0).toUpperCase() + segment.slice(1);
+  return index > 0 && segment.length > 20 ? `${label.slice(0, 12)}...` : label;
+}
+
 // The pages a link can name, by the path after `/orcher/`
 const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: string }> = {
   welcome: { title: 'Welcome', editorId: 'orcher.welcome', icon: 'rocket' },
@@ -342,6 +361,8 @@ const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: str
   workers: { title: 'Workers', editorId: 'orcher.workers-table', icon: 'workers' },
   releases: { title: 'Releases', editorId: 'orcher.releases', icon: 'releases' },
   'batch-operations': { title: 'Batch Operations', editorId: 'orcher.batch-operations', icon: 'batch' },
+  engine: { title: 'Engine', editorId: 'orcher.engine', icon: 'engine' },
+  'api-keys': { title: 'API keys', editorId: 'orcher.api-keys', icon: 'api-keys' },
   journal: { title: 'Journal', editorId: 'orcher.journal-viewer', icon: 'journal' },
   settings: { title: 'Settings', editorId: 'settings', icon: 'settings' },
 };
@@ -754,16 +775,33 @@ function OrcherShell() {
     });
   }, [openTab]);
 
+  const openApiKeysTab = useCallback(() => {
+    setSidebarActive(null);
+    openTab({ title: 'API keys', editorId: 'orcher.api-keys', uri: 'orcher://api-keys', icon: 'api-keys' });
+  }, [openTab]);
+
+  const openEngineTab = useCallback(() => {
+    setSidebarActive(null);
+    openTab({ title: 'Engine', editorId: 'orcher.engine', uri: 'orcher://engine', icon: 'engine' });
+  }, [openTab]);
+
   const activityBarBottomItems: ActivityBarItem[] = useMemo(
     () => [
       {
         id: 'settings',
         icon: orcherActivityIcon('settings'),
         label: 'Settings',
-        content: <SettingsMenu onOpenSettings={openSettingsTab} onSignOut={storedApiKey() ? signOut : undefined} />,
+        content: (
+          <SettingsMenu
+            onOpenSettings={openSettingsTab}
+            onOpenApiKeys={openApiKeysTab}
+            onOpenEngine={openEngineTab}
+            onSignOut={storedApiKey() ? signOut : undefined}
+          />
+        ),
       },
     ],
-    [openSettingsTab],
+    [openSettingsTab, openApiKeysTab, openEngineTab],
   );
 
   const sidebarContent = useMemo(() => {
@@ -811,7 +849,7 @@ function OrcherShell() {
             <ConnectionBanner />
           </>
         }
-        breadcrumbBar={<BreadcrumbBar />}
+        breadcrumbBar={<BreadcrumbBar formatLabel={breadcrumbLabel} />}
         activityBarItems={activityBarItems}
         activityBarBottomItems={activityBarBottomItems}
         showLeftSidebar={sidebarActive !== null}

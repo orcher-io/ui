@@ -401,6 +401,32 @@ export async function getExecutionLogs(
   return gatewayFetch<LogEntry[]>(`/executions/${executionId}/logs`);
 }
 
+/**
+ * A run's log as the engine writes it, as server-sent events: first the lines
+ * already written, then each new one, then a `complete` event once the run
+ * has finished. The response is returned as it arrives, for the caller to
+ * read; aborting `signal` closes it.
+ */
+export async function streamExecutionLogs(executionId: string, signal?: AbortSignal): Promise<Response> {
+  let res: Response;
+  try {
+    res = await engineRequest(
+      `/executions/${executionId}/logs/stream`,
+      { signal, headers: { Accept: 'text/event-stream' } },
+      connection.apiKey(),
+    );
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    throw new EngineUnreachableError(err);
+  }
+  if (!res.ok) {
+    if (res.status === 401) connection.onUnauthorized?.();
+    const body = await res.text().catch(() => '');
+    throw new EngineError(res.status, body, res.statusText);
+  }
+  return res;
+}
+
 export interface JournalEntry {
   eventId: number;
   eventType: string;
@@ -645,6 +671,68 @@ export interface SystemInfo {
 
 export async function getSystemInfo(): Promise<SystemInfo> {
   return gatewayFetch('/system/info');
+}
+
+/** One part of the engine and how it is, as /system/status reports it */
+export interface SystemComponent {
+  name: string;
+  /** e.g. healthy, connected, degraded, unhealthy */
+  status: string;
+}
+
+export interface SystemStatus {
+  status: string;
+  components: SystemComponent[];
+}
+
+export async function getSystemStatus(): Promise<SystemStatus> {
+  return gatewayFetch('/system/status');
+}
+
+// ============================================================================
+// API keys
+// ============================================================================
+
+/** What a key may do, as the engine names it (orcher_core::auth::Scope) */
+export const API_KEY_SCOPES = [
+  'workflows:read',
+  'workflows:write',
+  'workers:run',
+  'namespaces:manage',
+  'api-keys:manage',
+] as const;
+
+/** A key as the engine lists it: never the key itself, only its prefix */
+export interface ApiKeyInfo {
+  id: string;
+  name: string;
+  description?: string | null;
+  keyPrefix: string;
+  scopes: string[];
+  isActive: boolean;
+  createdBy?: string | null;
+  createdAt: string;
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
+}
+
+export async function listApiKeys(): Promise<{ keys: ApiKeyInfo[]; total: number }> {
+  return gatewayFetch('/api-keys');
+}
+
+/** Issue a key. The answer is the only time the engine gives out the key itself. */
+export async function createApiKey(data: {
+  name: string;
+  description?: string;
+  scopes: string[];
+  expiresInDays?: number;
+}): Promise<ApiKeyInfo & { key: string }> {
+  return gatewayFetch('/api-keys', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export async function revokeApiKey(id: string): Promise<void> {
+  await gatewayFetch(`/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function listWorkers(limit = 100, offset = 0): Promise<{ workers: WorkerInfo[]; total: number }> {

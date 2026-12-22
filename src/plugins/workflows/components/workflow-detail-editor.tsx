@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useToastActions } from '@orcher/workbench-ui';
 import { ViewError } from '@/components/view-error';
 import { BlockedBanner } from '@/components/blocked-run';
@@ -32,6 +32,7 @@ import { LogsSection } from './logs-section';
 import { KebabMenu } from '../../../components/kebab-menu';
 import { ConfirmDialog } from '../../../components/confirm-dialog';
 import { MoveToReleaseDialog } from './move-to-release-dialog';
+import { AgentSection, hasAgentCalls } from './agent-section';
 import { DetailSkeleton } from '../../../components/loading-skeleton';
 import { getSetting } from '../../../hooks/use-settings';
 
@@ -52,7 +53,7 @@ const STATUS_COLORS: Record<string, 'green' | 'red' | 'orange' | 'blue' | 'gray'
   unknown: 'gray',
 };
 
-type TabId = 'tasks' | 'timeline' | 'graph' | 'journal' | 'logs';
+type TabId = 'agent' | 'tasks' | 'timeline' | 'graph' | 'journal' | 'logs';
 
 function formatTimestamp(ts?: string): string {
   if (!ts) return '—';
@@ -125,12 +126,13 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     loading: journalLoading,
     refresh: refreshJournal,
   } = useJournal(workflowId, executionId ?? workflowId);
+  const waiting = status?.status === 'running' || status?.status === 'pending';
   const {
     logs,
     loading: logsLoading,
+    following: logsLive,
     refresh: refreshLogs,
-  } = useLogs(workflowId);
-  const waiting = status?.status === 'running' || status?.status === 'pending';
+  } = useLogs(workflowId, waiting);
   const {
     timers,
     tasks: pendingTasks,
@@ -174,6 +176,20 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
     refreshJournal();
   }
 
+  const agentRun = hasAgentCalls(journalEntries);
+  // Until the reader picks a tab, a run that called models shows its conversation
+  const pickedTab = useRef(false);
+  useEffect(() => {
+    if (agentRun && !pickedTab.current) setActiveTab('agent');
+  }, [agentRun]);
+  // While an agent runs, its calls come in as the journal grows
+  const followAgent = waiting && activeTab === 'agent';
+  useEffect(() => {
+    if (!followAgent) return;
+    const timer = setInterval(() => { refreshJournal({ quiet: true }); refresh({ quiet: true }); }, 2000);
+    return () => clearInterval(timer);
+  }, [followAgent, refreshJournal, refresh]);
+
   if (loading) {
     return <DetailSkeleton />;
   }
@@ -186,6 +202,8 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
   ).length;
 
   const tabs: { id: TabId; label: string; count?: number }[] = [
+    // A run that called models opens on its conversation
+    ...(agentRun ? [{ id: 'agent' as TabId, label: 'Agent' }] : []),
     { id: 'tasks', label: 'Tasks', count: taskCount },
     { id: 'timeline', label: 'Timeline' },
     { id: 'graph', label: 'Graph' },
@@ -366,7 +384,10 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
         {tabs.map((tab) => (
           <Box
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              pickedTab.current = true;
+              setActiveTab(tab.id);
+            }}
             style={{
               padding: '6px 14px',
               cursor: 'pointer',
@@ -392,6 +413,12 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
 
       {/* ── Tab content ── */}
       <Box style={{ flex: 1, overflow: 'auto' }}>
+        {activeTab === 'agent' && (
+          <Box p="3">
+            <AgentSection entries={journalEntries} live={waiting} />
+          </Box>
+        )}
+
         {activeTab === 'tasks' && (
           <Box p="3">
             {journalLoading ? (
@@ -427,7 +454,7 @@ export function WorkflowDetailEditor({ workflowId, executionId }: WorkflowDetail
           )
         )}
 
-        {activeTab === 'logs' && <LogsSection logs={logs} loading={logsLoading} />}
+        {activeTab === 'logs' && <LogsSection logs={logs} loading={logsLoading} live={logsLive} />}
       </Box>
 
       {/* ── Confirm dialog ── */}
