@@ -204,6 +204,11 @@ export interface ExecutionStatusResponse {
   /** Newer engines name these; older ones leave them out */
   namespace?: string;
   taskQueue?: string;
+  /**
+   * The release whose workers take the run's next steps; `null` while unbound,
+   * when any release may. Engines before it was added leave it out.
+   */
+  boundVersionId?: string | null;
   status: string;
   submittedAt: string;
   startedAt?: string;
@@ -813,6 +818,25 @@ export async function setCurrentRelease(
 ): Promise<CurrentRelease> {
   return gatewayFetch(queuePath(taskQueue, '/current-release', namespace), {
     method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ versionId }),
+  });
+}
+
+/** What a rebind did */
+export interface RebindResult {
+  executionId: string;
+  versionId: string | null;
+  rebound: boolean;
+}
+
+/**
+ * Bind a running execution to another release, or with `null` unbind it so any
+ * release may take it. The engine answers 404 for a run that has finished.
+ */
+export async function rebindExecution(executionId: string, versionId: string | null): Promise<RebindResult> {
+  return gatewayFetch(`/executions/${encodeURIComponent(executionId)}/rebind`, {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ versionId }),
   });

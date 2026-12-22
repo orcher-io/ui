@@ -41,6 +41,7 @@ import {
   listWaitingReleases,
   listWorkers,
   pauseSchedule,
+  rebindExecution,
   resetExecution,
   resumeSchedule,
   setCurrentRelease,
@@ -222,7 +223,16 @@ route('GET', '/api/workflows/:id', (_req, { id }) =>
       completedAt: result.completedAt,
       error: result.error,
       refusal: result.refusal,
+      boundVersionId: result.boundVersionId,
     });
+  }),
+);
+
+// A finished run (404) and a bad release name (400) pass through as the engine said them
+route('POST', '/api/workflows/:id/rebind', (req, { id }) =>
+  attempt('Failed to move the run to another release', async () => {
+    const body = await req.json().catch(() => ({}));
+    return json(await rebindExecution(id, body.versionId ?? null));
   }),
 );
 

@@ -68,6 +68,7 @@ export function KebabMenu({ items, disabled }: KebabMenuProps) {
         disabled={disabled}
         onClick={() => setOpen(!open)}
         title="Actions"
+        aria-label="Actions"
       >
         <svg width="14" height="14" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="7.5" cy="3" r="1.2" fill="currentColor"/>

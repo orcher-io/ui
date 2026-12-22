@@ -45,6 +45,8 @@ export interface WorkflowStatus {
   error?: string;
   /** Set while workers refuse the run: it is blocked, not idle */
   refusal?: ActivationRefusal;
+  /** The release the run is bound to; `null` while any release may take it; absent from older engines */
+  boundVersionId?: string | null;
 }
 
 export interface NamespaceItem {
@@ -848,6 +850,19 @@ export async function apiResetWorkflow(
     throw await apiError(res);
   }
   return res.json();
+}
+
+/** Bind a running run to `versionId`, or with `null` let any release take it */
+export async function apiRebindWorkflow(workflowId: string, versionId: string | null) {
+  const res = await apiFetch(`/api/workflows/${workflowId}/rebind`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ versionId }),
+  });
+  if (!res.ok) {
+    throw await apiError(res);
+  }
+  return res.json() as Promise<{ executionId: string; versionId: string | null; rebound: boolean }>;
 }
 
 export async function apiCancelWorkflow(
