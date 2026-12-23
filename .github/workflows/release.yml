@@ -9,28 +9,24 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write # the release
-  id-token: write # build-provenance attestation
-  attestations: write
-  packages: write # @orcher-io/ui on GitHub Packages
+  contents: read
 
 jobs:
-  release:
+  # Runs the dependencies' code, so it holds no permission to publish.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: pnpm
-          # Writes an .npmrc that authenticates @orcher-io to GitHub Packages
-          # with NODE_AUTH_TOKEN, for the publish step
-          registry-url: https://npm.pkg.github.com
-          scope: '@orcher-io'
 
       - name: The tag is the package version
+        id: version
         run: |
           version=$(node -p "require('./package.json').version")
           if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
@@ -38,6 +34,7 @@ jobs:
             exit 1
           fi
           echo "VERSION=${version}" >> "$GITHUB_ENV"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit -p .
@@ -54,25 +51,60 @@ jobs:
           tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' \
             -czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
-          echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
+          # The components, as TypeScript source the embedding app compiles (it
+          # lists @orcher-io/ui in transpilePackages). `files` in package.json
+          # limits the package to src/.
+          npm pack --ignore-scripts
+          mkdir release
+          mv "$name.tar.gz" "$name.tar.gz.sha256" "orcher-io-ui-${VERSION}.tgz" release/
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  # Publishes what the build made, and runs nothing from it.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release
+      id-token: write # build-provenance attestation
+      attestations: write
+      packages: write # @orcher-io/ui on GitHub Packages
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      ASSET: orcher-ui-${{ needs.build.outputs.version }}.tar.gz
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          # Writes an .npmrc that authenticates @orcher-io to GitHub Packages
+          # with NODE_AUTH_TOKEN, for the publish step
+          registry-url: https://npm.pkg.github.com
+          scope: '@orcher-io'
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: ${{ env.ASSET }}
 
-      # The components, as TypeScript source the embedding app compiles (it
-      # lists @orcher-io/ui in transpilePackages). `files` in package.json
-      # limits the package to src/. npm rather than pnpm publishes it: npm reads
-      # the token from the .npmrc setup-node wrote. Before the release, so a
-      # version that failed to publish is not announced.
+      # Before the release, so a version that failed to publish is not
+      # announced.
       - name: Publish @orcher-io/ui
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm publish
+        run: npm publish "./orcher-io-ui-${VERSION}.tgz" --ignore-scripts
 
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release create "v${VERSION}" "$ASSET" "$ASSET.sha256" \
             --title "Orcher dashboard ${VERSION}" \
