@@ -91,6 +91,15 @@ Keep a pull request to one change. A change that needs something new from the
 engine's REST API starts as an issue on
 [orcher-io/orcher](https://github.com/orcher-io/orcher).
 
+Pull requests are squash-merged, so the title becomes the commit message on
+`main`. Write it as a [Conventional
+Commit](https://www.conventionalcommits.org), `type: description` or
+`type(scope): description`, with one of `feat`, `fix`, `perf`, `docs`,
+`refactor`, `test`, `build`, `ci`, `style`, `chore` or `revert`, and `!` before
+the colon for a breaking change. For example, `fix(workflows): keep the filter
+when a run opens`. The `pr-title` check fails any other title; edit the title
+and it runs again.
+
 Agent attribution is not accepted: a commit or pull request description that
 credits a coding agent, through a co-author trailer, an agent's bot account as
 author or committer, or a "Generated with" footer, fails the
