@@ -29,3 +29,20 @@
 .orcher-compact-table .rt-TableColumnHeaderCell {
   white-space: nowrap;
 }
+
+/* A table cell that opens an editor: reads as text, shows its pencil on hover or focus. */
+.orcher-cell-edit {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 1px 4px;
+  margin: -1px -4px;
+}
+.orcher-cell-edit svg { opacity: 0; color: var(--gray-10); }
+.orcher-cell-edit:hover { background: var(--gray-a3); }
+.orcher-cell-edit:hover svg,
+.orcher-cell-edit:focus-visible svg { opacity: 1; }
+.orcher-cell-edit:focus-visible { outline: 2px solid var(--focus-8); }
+@media (hover: none) { .orcher-cell-edit svg { opacity: 1; } }
