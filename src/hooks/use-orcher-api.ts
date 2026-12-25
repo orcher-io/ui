@@ -54,7 +54,10 @@ export interface NamespaceItem {
   status: string;
   description: string;
   ownerEmail: string;
+  /** Older field the engine still reads back; it no longer says what applies. */
   retentionPeriodDays: number;
+  /** The namespace's own retention period in days; absent when the engine's applies. */
+  retentionDays?: number;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -798,11 +801,31 @@ export function useNamespaceList() {
 export async function apiCreateNamespace(data: {
   name: string;
   description?: string;
-  retentionPeriodDays?: number;
+  /** Leave out for the engine's own retention period. */
+  retentionDays?: number;
   ownerEmail?: string;
 }) {
   const res = await apiFetch('/api/namespaces', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    throw await apiError(res);
+  }
+  return res.json();
+}
+
+/**
+ * Changes a namespace. `retentionDays` left out keeps the period as it is;
+ * 0 returns the namespace to the engine's retention period.
+ */
+export async function apiUpdateNamespace(
+  name: string,
+  data: { description?: string; retentionDays?: number },
+) {
+  const res = await apiFetch(`/api/namespaces/${encodeURIComponent(name)}`, {
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
