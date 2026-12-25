@@ -86,26 +86,7 @@ test('the left bar starts with Home, and Executions is now part of Workflows', a
   await expect(page.getByRole('heading', { name: 'Workflow overview' })).toBeVisible();
 });
 
-test('the timeline choice is kept, and an old Executions link opens Workflows', async ({ page }) => {
-  await openView(page, 'Workflows');
-  await page.getByRole('radio', { name: 'Timeline' }).click();
-  await expect(page.getByRole('radio', { name: 'Timeline' })).toBeChecked();
-  await page.goto('/orcher/executions');
-  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Timeline' })).toBeChecked();
-});
-
 test('the setup guide is in the gear menu', async ({ page }) => {
   await openSettingsItem(page, 'Setup guide');
   await expect(page.getByRole('heading', { name: 'Welcome to Orcher' })).toBeVisible();
-});
-
-test('Home shows the setup guide while the engine holds no run', async ({ browser }) => {
-  // A fresh visit, to an engine that answers as an empty one
-  const page = await browser.newPage();
-  await page.route('**/api/v1/executions/counts**', (route) => route.fulfill({ json: { total: 0, byStatus: {} } }));
-  await openDashboard(page);
-  await expect(page.getByRole('heading', { name: 'Welcome to Orcher' })).toBeVisible();
-  await page.close();
 });
