@@ -30,10 +30,12 @@ export const test = base.extend<{ consoleErrors: string[]; record: void }>({
         // and may never end: a preview shows the listed log instead
         if (res.headers()['content-type']?.startsWith('text/event-stream')) return;
         pending.push(
-          res
-            .text()
-            .then((body) => recordResponse(file, recordingKey('GET', url), res.status(), body))
-            .catch(() => {}),
+          (async () => {
+            // An answer a test made up with page.route came from no server:
+            // the preview keeps the engine's own
+            if (!(await res.serverAddr())) return;
+            recordResponse(file, recordingKey('GET', url), res.status(), await res.text());
+          })().catch(() => {}),
         );
       });
       await use();
