@@ -58,6 +58,12 @@ function timeAgo(dateStr?: string): string {
   return `${Math.floor(diff / 86_400_000)}d ago`;
 }
 
+/** The period typed in, or undefined (the engine's period) when empty or not above 0. */
+function retentionDays(text: string): number | undefined {
+  const days = Math.floor(Number(text));
+  return text.trim() && days > 0 ? days : undefined;
+}
+
 const INITIAL_SIZE = { width: 440, height: 480 };
 const MIN_SIZE = { width: 340, height: 360 };
 
@@ -74,7 +80,7 @@ function CreateNamespacePanel({
   const { appearance } = useTheme();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [retention, setRetention] = useState('7');
+  const [retention, setRetention] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -194,12 +200,12 @@ function CreateNamespacePanel({
       await apiCreateNamespace({
         name: name.trim(),
         description: description.trim() || undefined,
-        retentionPeriodDays: Number(retention) || 7,
+        retentionDays: retentionDays(retention),
         ownerEmail: ownerEmail.trim() || undefined,
       });
       setName('');
       setDescription('');
-      setRetention('7');
+      setRetention('');
       setOwnerEmail('');
       onClose();
       onCreated();
@@ -289,10 +295,14 @@ function CreateNamespacePanel({
                 <Text size="2" weight="medium" mb="1" as="div">Retention (days)</Text>
                 <TextField.Root
                   type="number"
+                  placeholder="Engine default"
                   value={retention}
                   onChange={(e) => setRetention(e.target.value)}
                   min="1"
                 />
+                <Text size="1" color="gray" mt="1" as="div">
+                  Leave empty to keep ended runs for the engine&apos;s own period.
+                </Text>
               </label>
 
               <label>
@@ -410,7 +420,7 @@ export function NamespacesTable() {
                 <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>Description</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell><Flex align="center" gap="1">Retention <HelpTip content="How long completed workflow data is kept before automatic cleanup (in days)" alwaysVisible /></Flex></Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell><Flex align="center" gap="1">Retention <HelpTip content="How long ended runs and their history are kept before automatic cleanup. Engine default means the engine's own retention period applies." alwaysVisible /></Flex></Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>Owner</Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>Created</Table.ColumnHeaderCell>
               </Table.Row>
@@ -436,7 +446,11 @@ export function NamespacesTable() {
                     </Text>
                   </Table.Cell>
                   <Table.Cell>
-                    <Text style={{ fontSize: 'inherit' }}>{ns.retentionPeriodDays}d</Text>
+                    {ns.retentionDays ? (
+                      <Text style={{ fontSize: 'inherit' }}>{ns.retentionDays}d</Text>
+                    ) : (
+                      <Text color="gray" style={{ fontSize: 'inherit' }}>Engine default</Text>
+                    )}
                   </Table.Cell>
                   <Table.Cell>
                     <Text color="gray" style={{ fontSize: 'inherit' }}>{ns.ownerEmail || '\u2014'}</Text>

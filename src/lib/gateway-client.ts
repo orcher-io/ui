@@ -453,7 +453,10 @@ export interface NamespaceInfo {
   status: string;
   description: string;
   ownerEmail: string;
+  /** Older field the engine still reads back; it no longer says what applies. */
   retentionPeriodDays: number;
+  /** The namespace's own retention period in days; absent when the engine's applies. */
+  retentionDays?: number;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -473,7 +476,8 @@ export async function getNamespace(name: string): Promise<NamespaceInfo> {
 export async function createNamespace(data: {
   name: string;
   description?: string;
-  retentionPeriodDays?: number;
+  /** Leave out for the engine's own retention period. */
+  retentionDays?: number;
   ownerEmail?: string;
 }): Promise<NamespaceInfo> {
   return gatewayFetch('/namespaces', {
@@ -484,7 +488,8 @@ export async function createNamespace(data: {
 
 export async function updateNamespace(
   name: string,
-  data: { description?: string; retentionPeriodDays?: number },
+  /** retentionDays: left out keeps it; 0 returns to the engine's period. */
+  data: { description?: string; retentionDays?: number },
 ): Promise<NamespaceInfo> {
   return gatewayFetch(`/namespaces/${encodeURIComponent(name)}`, {
     method: 'PUT',
