@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, type ReactNode } from "react";
 import { ViewError } from '@/components/view-error';
 import {
   Box,
@@ -792,6 +792,10 @@ function Legend() {
 
 interface WorkflowTimelinesProps {
   onSelectWorkflow?: (wf: WorkflowListItem) => void;
+  /** The heading above the timeline */
+  title?: string;
+  /** Controls shown beside the heading, such as the List and Timeline switch */
+  actions?: ReactNode;
 }
 
 const STATUS_OPTIONS = [
@@ -804,6 +808,8 @@ const STATUS_OPTIONS = [
 
 export function WorkflowTimelines({
   onSelectWorkflow,
+  title = "Timelines",
+  actions,
 }: WorkflowTimelinesProps) {
   const [namespace, setNamespace] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -896,7 +902,8 @@ export function WorkflowTimelines({
         align="center"
         style={{ borderBottom: "1px solid var(--gray-a3)", flexShrink: 0 }}
       >
-        <Heading size="3">Timelines</Heading>
+        <Heading size="3">{title}</Heading>
+        {actions}
         <Legend />
         <Box style={{ flex: 1 }} />
         <ViewModeButtons value={viewMode} onChange={handleViewModeChange} />

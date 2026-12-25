@@ -64,7 +64,7 @@ function recordResponse(file: string, key: string, status: number, body: string)
 }
 
 /** The views in the activity bar, top to bottom (src/app/page.tsx) */
-export type View = 'Namespaces' | 'Workflows' | 'Executions' | 'Schedules' | 'Workers' | 'Releases' | 'Batch Operations';
+export type View = 'Home' | 'Namespaces' | 'Workflows' | 'Schedules' | 'Workers' | 'Releases' | 'Batch Operations';
 
 /** Open a view from the activity bar, by its name */
 export async function openView(page: Page, view: View): Promise<void> {

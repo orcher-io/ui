@@ -5,7 +5,7 @@ import { test, expect, openDashboard, openView, openSettingsItem } from './fixtu
 
 async function openRun(page: import('@playwright/test').Page, workflowId: string): Promise<void> {
   await openDashboard(page);
-  await openView(page, 'Executions');
+  await openView(page, 'Workflows');
   await page.getByRole('textbox', { name: 'Search runs' }).fill(workflowId);
   await page.getByRole('cell', { name: workflowId, exact: true }).click();
   await page.getByText(/^Logs/).last().click();

@@ -6,7 +6,6 @@ import { test, expect, openDashboard, openView, type View } from './fixtures';
 test('a running run can be moved to another release, and unbound again', async ({ page }) => {
   await openDashboard(page);
   await openView(page, 'Workflows' as View);
-  await page.getByText('All Workflows', { exact: true }).click();
   await page.getByRole('cell', { name: 'stuck-0', exact: true }).click();
 
   // No worker has taken it, so no release holds it
