@@ -4,7 +4,7 @@ import type { WorkerItem } from '../../../hooks/use-orcher-api';
 export const isInternalTask = (name: string) => name.startsWith('__orcher_');
 
 /** Metadata keys the detail shows as rows of their own */
-const SHOWN_KEYS = new Set(['identity', 'namespace', 'task_queue', 'sdk_metadata']);
+const SHOWN_KEYS = new Set(['identity', 'namespace', 'task_queue', 'sdk_metadata', 'transport']);
 
 const size = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
 

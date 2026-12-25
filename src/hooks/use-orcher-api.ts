@@ -11,6 +11,7 @@ import type {
   ReleaseCheckReport as Report,
   TaskQueueInfo,
   WaitingRelease as Waiting,
+  WorkerTransport,
 } from '@/lib/gateway-client';
 
 export type { ActivationRefusal, PendingTask, PendingTimer, TaskQueueInfo };
@@ -728,6 +729,8 @@ export interface WorkerItem {
   memoryMb?: number;
   diskSpaceMb?: number;
   metadata?: Record<string, any>;
+  /** How the worker gets its work; absent when the engine doesn't say (before it reported it) */
+  transport?: WorkerTransport;
   lastHeartbeat?: string;
   createdAt: string;
 }

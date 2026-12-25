@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { TransportLabel } from './transport-badge';
 import { ViewError } from '@/components/view-error';
 import {
   Box,
@@ -155,7 +156,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
       {/* Table */}
       <ScrollArea style={{ flex: 1 }}>
         {loading ? (
-          <TableSkeleton rows={8} columns={7} />
+          <TableSkeleton rows={8} columns={8} />
         ) : filtered.length === 0 ? (
           <Flex direction="column" align="center" justify="center" p="6" gap="2">
             <Text size="2" color="gray">No workers found</Text>
@@ -168,6 +169,7 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
                 <Table.Row>
                   <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Task queue <HelpTip content="The queue the worker polls for work" alwaysVisible /></Flex></Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell><Flex align="center" gap="1">Transport <HelpTip content="How the worker gets its work: polling, or the worker stream, which is experimental" alwaysVisible /></Flex></Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Types <HelpTip content="The workflow and task types the worker registered" alwaysVisible /></Flex></Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Status <HelpTip content="idle = waiting for tasks, busy = processing tasks, draining = finishing tasks before shutdown" alwaysVisible /></Flex></Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell><Flex align="center" gap="1">Health <HelpTip content="Based on heartbeat frequency and error rate. Stale after 5 min without heartbeat" alwaysVisible /></Flex></Table.ColumnHeaderCell>
@@ -190,6 +192,9 @@ export function WorkersTable({ onSelectWorker }: WorkersTableProps) {
                     </Table.Cell>
                     <Table.Cell>
                       <Text style={{ fontFamily: 'monospace' }}>{workerProfile(w).taskQueue ?? '—'}</Text>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <TransportLabel transport={w.transport} />
                     </Table.Cell>
                     <Table.Cell>
                       <TypesSummary worker={w} />
