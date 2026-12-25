@@ -72,7 +72,7 @@ export async function openView(page: Page, view: View): Promise<void> {
 }
 
 /** Choose an item of the settings menu, the gear below the views */
-export async function openSettingsItem(page: Page, label: 'API keys' | 'Engine'): Promise<void> {
+export async function openSettingsItem(page: Page, label: 'API keys' | 'Engine' | 'Setup guide'): Promise<void> {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   // The gear opens a menu, not a tooltip: its first item says it opened
   await expect(page.getByText('Preferences', { exact: true })).toBeVisible();

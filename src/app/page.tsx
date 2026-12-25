@@ -48,7 +48,7 @@ import { WorkersTable, WorkerDetail } from '@/plugins/workers';
 import { ReleasesPage } from '@/plugins/releases';
 import { BatchOperationsTable } from '@/plugins/batch';
 import { ApiKeysPage, EnginePage } from '@/plugins/engine';
-import { WorkflowsOverview } from '@/plugins/overview';
+import { HomePage } from '@/plugins/overview';
 import { NamespacesTable } from '@/plugins/namespaces';
 import {
   orcherJournalDefinition,
@@ -155,7 +155,7 @@ import { orcherIconResolver, orcherActivityIcon } from '@/icons';
 import { useActivityBarLabels } from '@/lib/activity-bar-labels';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { EngineSignInGate } from '@/components/engine-sign-in';
-import { apiFetch, setApiTransport, engineTransport } from '@/lib/api-transport';
+import { setApiTransport, engineTransport } from '@/lib/api-transport';
 import { configureEngine } from '@/lib/gateway-client';
 import { recordedEngine } from '@/lib/recorded-engine';
 import { notifySignInRequired, signOut, storedApiKey } from '@/lib/engine-auth';
@@ -201,7 +201,7 @@ function renderEditor(tab: TabState): ReactNode {
       case 'orcher.welcome':
         return <WelcomePage />;
       case 'orcher.workflows-overview':
-        return <WorkflowsOverview />;
+        return <HomePage />;
       // Executions and Timelines were pages of their own; tabs kept from then open Workflows
       case 'orcher.workflows-table':
       case 'orcher.executions-table':
@@ -293,9 +293,9 @@ function OrcherCommandPalette() {
       },
       {
         id: 'orcher.welcome',
-        title: 'Orcher: Welcome',
+        title: 'Orcher: Setup guide',
         onSelect: () =>
-          openTab({ title: 'Welcome', editorId: 'orcher.welcome', uri: 'orcher://welcome', icon: 'rocket' }),
+          openTab({ title: 'Setup guide', editorId: 'orcher.welcome', uri: 'orcher://welcome', icon: 'rocket' }),
       },
       {
         id: 'settings.open',
@@ -344,7 +344,7 @@ const WORKFLOWS_TAB = { title: 'Workflows', editorId: 'orcher.workflows-table', 
 
 // The pages a link can name, by the path after `/orcher/`
 const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: string }> = {
-  welcome: { title: 'Welcome', editorId: 'orcher.welcome', icon: 'rocket' },
+  welcome: { title: 'Setup guide', editorId: 'orcher.welcome', icon: 'rocket' },
   home: HOME_TAB,
   workflows: WORKFLOWS_TAB,
   // Older addresses, kept so that links to them still open the right page
@@ -361,16 +361,6 @@ const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: str
   journal: { title: 'Journal', editorId: 'orcher.journal-viewer', icon: 'journal' },
   settings: { title: 'Settings', editorId: 'settings', icon: 'settings' },
 };
-
-/** Whether the engine holds any run; an engine that doesn't answer counts as empty */
-async function engineHasRuns(): Promise<boolean> {
-  try {
-    const res = await apiFetch('/api/workflows/counts');
-    return res.ok && ((await res.json()).total ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The tab a browser path names: the reverse of useTabUrlSync, so that a link
@@ -450,9 +440,8 @@ function OrcherShell() {
     (async () => {
       if (shouldShowWelcome()) {
         markWelcomeSeen();
-        // An engine with runs opens on the overview; the setup guide is for an empty one
-        const start = (await engineHasRuns()) ? 'home' : 'welcome';
-        openTab({ ...LINKABLE_TABS[start], uri: `orcher://${start}` });
+        // Home shows the setup guide itself while the engine is empty
+        openTab({ ...HOME_TAB, uri: 'orcher://home' });
       }
       const linked = tabForPath(initialPathRef.current);
       if (linked) openTab(linked);
@@ -638,6 +627,10 @@ function OrcherShell() {
     openTab({ title: 'API keys', editorId: 'orcher.api-keys', uri: 'orcher://api-keys', icon: 'api-keys' });
   }, [openTab]);
 
+  const openGuideTab = useCallback(() => {
+    openTab({ ...LINKABLE_TABS.welcome, uri: 'orcher://welcome' });
+  }, [openTab]);
+
   const openEngineTab = useCallback(() => {
     openTab({ title: 'Engine', editorId: 'orcher.engine', uri: 'orcher://engine', icon: 'engine' });
   }, [openTab]);
@@ -653,12 +646,13 @@ function OrcherShell() {
             onOpenSettings={openSettingsTab}
             onOpenApiKeys={openApiKeysTab}
             onOpenEngine={openEngineTab}
+            onOpenGuide={openGuideTab}
             onSignOut={storedApiKey() ? signOut : undefined}
           />
         ),
       },
     ],
-    [openSettingsTab, openApiKeysTab, openEngineTab],
+    [openSettingsTab, openApiKeysTab, openEngineTab, openGuideTab],
   );
 
   const [activityBarLabels] = useActivityBarLabels();
