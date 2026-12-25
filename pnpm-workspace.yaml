@@ -5,6 +5,11 @@ packages: []
 allowBuilds:
   sharp: false
 
+# Next.js pins versions of these with open advisories.
+overrides:
+  postcss: ^8.5.35
+  sharp: ^0.35.6
+
 minimumReleaseAgeExclude:
   - '@orcher/workbench-core@0.1.0 || 0.1.1'
   - '@orcher/workbench-di@0.1.0'
