@@ -17,7 +17,7 @@ import {
 } from '@radix-ui/react-icons';
 import { useActivityBarLabels } from '@/lib/activity-bar-labels';
 import { useTheme, type ThemeAppearance } from '@orcher/workbench-ui';
-import { KeyRound, ServerCog } from 'lucide-react';
+import { KeyRound, Rocket, ServerCog } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface SettingsMenuProps {
@@ -26,6 +26,8 @@ interface SettingsMenuProps {
   onOpenApiKeys: () => void;
   /** Opens the page on the connected engine's version and health */
   onOpenEngine: () => void;
+  /** Opens the setup guide: connecting, starting a worker, a first run */
+  onOpenGuide: () => void;
   /** Offered when the app signed in with a credential it can drop */
   onSignOut?: () => void;
 }
@@ -147,7 +149,7 @@ function SubMenuItem({
   );
 }
 
-export function SettingsMenu({ onOpenSettings, onOpenApiKeys, onOpenEngine, onSignOut }: SettingsMenuProps) {
+export function SettingsMenu({ onOpenSettings, onOpenApiKeys, onOpenEngine, onOpenGuide, onSignOut }: SettingsMenuProps) {
   const { appearance, setTheme } = useTheme();
   const [showLabels, setShowLabels] = useActivityBarLabels();
 
@@ -185,6 +187,7 @@ export function SettingsMenu({ onOpenSettings, onOpenApiKeys, onOpenEngine, onSi
           />
           <MenuItem icon={<KeyRound size={14} />} label="API keys" onClick={onOpenApiKeys} />
           <MenuItem icon={<ServerCog size={14} />} label="Engine" onClick={onOpenEngine} />
+          <MenuItem icon={<Rocket size={14} />} label="Setup guide" onClick={onOpenGuide} />
         </Box>
       </Popover.Close>
 

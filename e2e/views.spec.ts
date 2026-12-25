@@ -1,4 +1,4 @@
-import { test, expect, openDashboard, openView } from './fixtures';
+import { test, expect, openDashboard, openView, openSettingsItem } from './fixtures';
 
 // Each view opens on the seeded engine (e2e/seed/seed.py) and shows what it holds.
 
@@ -11,8 +11,8 @@ test('namespaces lists the default namespace', async ({ page }) => {
   await expect(page.getByRole('cell', { name: 'default', exact: true })).toBeVisible();
 });
 
-test('executions lists every run, and its search asks the engine', async ({ page }) => {
-  await openView(page, 'Executions');
+test('workflows lists every run, and its search asks the engine', async ({ page }) => {
+  await openView(page, 'Workflows');
   await expect(page.getByText(/of 38 runs/)).toBeVisible();
   await page.getByRole('textbox', { name: 'Search runs' }).fill('stuck');
   await expect(page.getByRole('cell', { name: 'stuck-0', exact: true })).toBeVisible();
@@ -76,4 +76,17 @@ test('releases asks for a task queue', async ({ page }) => {
 test('batch operations says there are none yet', async ({ page }) => {
   await openView(page, 'Batch Operations');
   await expect(page.getByText('No batch operations')).toBeVisible();
+});
+
+test('the left bar starts with Home, and Executions is now part of Workflows', async ({ page }) => {
+  const bar = page.getByRole('navigation', { name: 'Activity bar' });
+  await expect(bar.getByRole('button').first()).toHaveAccessibleName('Home');
+  await expect(bar.getByRole('button', { name: 'Executions', exact: true })).toHaveCount(0);
+  await openView(page, 'Home');
+  await expect(page.getByRole('heading', { name: 'Workflow overview' })).toBeVisible();
+});
+
+test('the setup guide is in the gear menu', async ({ page }) => {
+  await openSettingsItem(page, 'Setup guide');
+  await expect(page.getByRole('heading', { name: 'Welcome to Orcher' })).toBeVisible();
 });

@@ -37,18 +37,16 @@ test.describe('on a phone', () => {
     await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   });
 
-  test('the sidebar opens over the page and closes once a page is chosen', async ({ page }) => {
+  test('workflows opens its page straight away, with no second menu', async ({ page }) => {
     await openDashboard(page);
     await openView(page, 'Workflows');
-    await page.getByText('All Workflows', { exact: true }).click();
-    // Timelines is in the sidebar alone
-    await expect(page.getByText('Timelines', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Timeline' })).toBeVisible();
   });
 
   test('a run opens over the whole screen', async ({ page }) => {
     await openDashboard(page);
-    await openView(page, 'Executions');
+    await openView(page, 'Workflows');
     await page.getByRole('cell', { name: 'refund-0', exact: true }).click();
     const run = page.getByRole('dialog', { name: 'refund' });
     await expect(run).toBeVisible();

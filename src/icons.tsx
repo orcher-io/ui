@@ -13,6 +13,7 @@ import {
   Rocket,
   Search,
   LayoutDashboard,
+  House,
   Timer,
   FileText,
   Component,
@@ -37,6 +38,8 @@ export function orcherIconResolver(iconId: string, size = 14): React.ReactElemen
       return <FileText {...props} />;
     case 'namespaces':
       return <Layers {...props} />;
+    case 'home':
+      return <House {...props} />;
     case 'dashboard':
       return <LayoutDashboard {...props} />;
     case 'timer':

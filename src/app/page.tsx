@@ -10,7 +10,7 @@ import {
   type TabState,
 } from '@orcher/workbench-core';
 import type { ActivityBarItem } from '@orcher/workbench-ui';
-import { CommandPalette, useCommandPalette, Drawer, ToastProvider, useNarrowScreen, type CommandItem } from '@orcher/workbench-ui';
+import { CommandPalette, useCommandPalette, Drawer, ToastProvider, type CommandItem } from '@orcher/workbench-ui';
 
 // Platform built-in plugins
 import { headerDefinition, headerModule, Header } from '@orcher/workbench-plugin-header';
@@ -40,16 +40,15 @@ import {
   orcherWorkflowsDefinition,
   orcherWorkflowsModule,
   WorkflowDetailEditor,
-  WorkflowsTable,
-  WorkflowTimelines,
+  WorkflowsPage,
+  type RunsView,
 } from '@/plugins/workflows';
-import { ExecutionsTable } from '@/plugins/executions';
 import { SchedulesTable, ScheduleDetail } from '@/plugins/schedules';
 import { WorkersTable, WorkerDetail } from '@/plugins/workers';
 import { ReleasesPage } from '@/plugins/releases';
 import { BatchOperationsTable } from '@/plugins/batch';
 import { ApiKeysPage, EnginePage } from '@/plugins/engine';
-import { WorkflowsOverview } from '@/plugins/overview';
+import { HomePage } from '@/plugins/overview';
 import { NamespacesTable } from '@/plugins/namespaces';
 import {
   orcherJournalDefinition,
@@ -112,7 +111,7 @@ function WelcomeEditor() {
           <Flex direction="column" gap="1">
             <Text weight="bold">2. Browse Workflows</Text>
             <Text size="2" color="gray">
-              Use the Explorer sidebar to list workflows by namespace and status.
+              Open Workflows in the left bar to list runs by namespace and status.
             </Text>
           </Flex>
         </Card>
@@ -156,7 +155,7 @@ import { orcherIconResolver, orcherActivityIcon } from '@/icons';
 import { useActivityBarLabels } from '@/lib/activity-bar-labels';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { EngineSignInGate } from '@/components/engine-sign-in';
-import { apiFetch, setApiTransport, engineTransport } from '@/lib/api-transport';
+import { setApiTransport, engineTransport } from '@/lib/api-transport';
 import { configureEngine } from '@/lib/gateway-client';
 import { recordedEngine } from '@/lib/recorded-engine';
 import { notifySignInRequired, signOut, storedApiKey } from '@/lib/engine-auth';
@@ -181,14 +180,9 @@ function openWorkflowDetail(
   openDrawer(wf);
 }
 
-function WorkflowsTableWrapper() {
+function WorkflowsPageWrapper({ initialView }: { initialView?: RunsView }) {
   const { openDrawer } = useDrawer();
-  return <WorkflowsTable onSelectWorkflow={(wf) => openWorkflowDetail(openDrawer, wf)} />;
-}
-
-function WorkflowTimelinesWrapper() {
-  const { openDrawer } = useDrawer();
-  return <WorkflowTimelines onSelectWorkflow={(wf) => openWorkflowDetail(openDrawer, wf)} />;
+  return <WorkflowsPage initialView={initialView} onSelect={(wf) => openWorkflowDetail(openDrawer, wf)} />;
 }
 
 function SchedulesTableWrapper() {
@@ -201,24 +195,19 @@ function WorkersTableWrapper() {
   return <WorkersTable onSelectWorker={(w) => openWorkerDrawer({ id: w.id, name: w.name || w.workerId })} />;
 }
 
-function ExecutionsTableWrapper() {
-  const { openDrawer } = useDrawer();
-  return <ExecutionsTable onSelectExecution={(wf) => openWorkflowDetail(openDrawer, wf)} />;
-}
-
 function renderEditor(tab: TabState): ReactNode {
   const content = (() => {
     switch (tab.editorId) {
       case 'orcher.welcome':
         return <WelcomePage />;
       case 'orcher.workflows-overview':
-        return <WorkflowsOverview />;
+        return <HomePage />;
+      // Executions and Timelines were pages of their own; tabs kept from then open Workflows
       case 'orcher.workflows-table':
-        return <WorkflowsTableWrapper />;
-      case 'orcher.workflows-timelines':
-        return <WorkflowTimelinesWrapper />;
       case 'orcher.executions-table':
-        return <ExecutionsTableWrapper />;
+        return <WorkflowsPageWrapper />;
+      case 'orcher.workflows-timelines':
+        return <WorkflowsPageWrapper initialView="timeline" />;
       case 'orcher.namespaces-table':
         return <NamespacesTable />;
       case 'orcher.schedules-table':
@@ -304,9 +293,9 @@ function OrcherCommandPalette() {
       },
       {
         id: 'orcher.welcome',
-        title: 'Orcher: Welcome',
+        title: 'Orcher: Setup guide',
         onSelect: () =>
-          openTab({ title: 'Welcome', editorId: 'orcher.welcome', uri: 'orcher://welcome', icon: 'rocket' }),
+          openTab({ title: 'Setup guide', editorId: 'orcher.welcome', uri: 'orcher://welcome', icon: 'rocket' }),
       },
       {
         id: 'settings.open',
@@ -350,13 +339,18 @@ function breadcrumbLabel(segment: string, index: number): string {
   return index > 0 && segment.length > 20 ? `${label.slice(0, 12)}...` : label;
 }
 
+const HOME_TAB = { title: 'Home', editorId: 'orcher.workflows-overview', icon: 'home' };
+const WORKFLOWS_TAB = { title: 'Workflows', editorId: 'orcher.workflows-table', icon: 'workflows' };
+
 // The pages a link can name, by the path after `/orcher/`
 const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: string }> = {
-  welcome: { title: 'Welcome', editorId: 'orcher.welcome', icon: 'rocket' },
-  'workflows/overview': { title: 'Overview', editorId: 'orcher.workflows-overview', icon: 'dashboard' },
-  workflows: { title: 'All Workflows', editorId: 'orcher.workflows-table', icon: 'workflows' },
-  'workflows/timelines': { title: 'Timelines', editorId: 'orcher.workflows-timelines', icon: 'timer' },
-  executions: { title: 'Executions', editorId: 'orcher.executions-table', icon: 'executions' },
+  welcome: { title: 'Setup guide', editorId: 'orcher.welcome', icon: 'rocket' },
+  home: HOME_TAB,
+  workflows: WORKFLOWS_TAB,
+  // Older addresses, kept so that links to them still open the right page
+  'workflows/overview': HOME_TAB,
+  'workflows/timelines': { title: 'Workflows', editorId: 'orcher.workflows-timelines', icon: 'workflows' },
+  executions: WORKFLOWS_TAB,
   namespaces: { title: 'Namespaces', editorId: 'orcher.namespaces-table', icon: 'namespaces' },
   schedules: { title: 'Schedules', editorId: 'orcher.schedules-table', icon: 'schedules' },
   workers: { title: 'Workers', editorId: 'orcher.workers-table', icon: 'workers' },
@@ -367,16 +361,6 @@ const LINKABLE_TABS: Record<string, { title: string; editorId: string; icon: str
   journal: { title: 'Journal', editorId: 'orcher.journal-viewer', icon: 'journal' },
   settings: { title: 'Settings', editorId: 'settings', icon: 'settings' },
 };
-
-/** Whether the engine holds any run; an engine that doesn't answer counts as empty */
-async function engineHasRuns(): Promise<boolean> {
-  try {
-    const res = await apiFetch('/api/workflows/counts');
-    return res.ok && ((await res.json()).total ?? 0) > 0;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The tab a browser path names: the reverse of useTabUrlSync, so that a link
@@ -438,97 +422,6 @@ function useTabUrlSync() {
 
 // ============ SIDEBAR MENUS ============
 
-interface SidebarMenuItemProps {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}
-
-function SidebarMenuItem({ icon, label, onClick, active }: SidebarMenuItemProps & { active?: boolean }) {
-  return (
-    <Flex
-      align="center"
-      gap="3"
-      px="3"
-      py="2"
-      onClick={onClick}
-      style={{
-        cursor: 'pointer',
-        borderRadius: 0,
-        background: active ? 'var(--gray-4)' : 'transparent',
-        transition: 'background 0.1s',
-      }}
-      onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--gray-3)'; }}
-      onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent'; }}
-    >
-      <Box style={{ color: active ? 'var(--gray-12)' : 'var(--gray-11)', display: 'flex' }}>{icon}</Box>
-      <Text size="2" weight={active ? 'medium' : 'regular'}>{label}</Text>
-    </Flex>
-  );
-}
-
-function WorkflowsSidebar({ openTab }: { openTab: (tab: any) => void }) {
-  const { layout } = useWindowManager();
-
-  // Derive active sidebar item from the active tab's editorId
-  const activeEditorId = useMemo(() => {
-    if (!layout?.root) return null;
-    const findActiveTab = (node: any): any => {
-      if (node.type === 'tabGroup' && node.id === layout.activePaneId) {
-        return node.tabs?.find((t: any) => t.id === node.activeTabId);
-      }
-      if (node.children) {
-        for (const child of node.children) {
-          const found = findActiveTab(child);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    return findActiveTab(layout.root)?.editorId ?? null;
-  }, [layout, layout?.activePaneId]);
-
-  return (
-    <Flex direction="column" gap="1" p="2">
-      <SidebarMenuItem
-        icon={orcherIconResolver('dashboard', 16)}
-        label="Overview"
-        active={activeEditorId === 'orcher.workflows-overview'}
-        onClick={() => openTab({
-          title: 'Overview',
-          editorId: 'orcher.workflows-overview',
-          uri: 'orcher://workflows/overview',
-          icon: 'dashboard',
-          groupId: 'workflows',
-        })}
-      />
-      <SidebarMenuItem
-        icon={orcherIconResolver('workflows', 16)}
-        label="All Workflows"
-        active={activeEditorId === 'orcher.workflows-table' || activeEditorId === 'orcher.workflow-detail'}
-        onClick={() => openTab({
-          title: 'All Workflows',
-          editorId: 'orcher.workflows-table',
-          uri: 'orcher://workflows',
-          icon: 'workflows',
-          groupId: 'workflows',
-        })}
-      />
-      <SidebarMenuItem
-        icon={orcherIconResolver('timer', 16)}
-        label="Timelines"
-        active={activeEditorId === 'orcher.workflows-timelines'}
-        onClick={() => openTab({
-          title: 'Timelines',
-          editorId: 'orcher.workflows-timelines',
-          uri: 'orcher://workflows/timelines',
-          icon: 'timer',
-          groupId: 'workflows',
-        })}
-      />
-    </Flex>
-  );
-}
 
 // ============ MAIN SHELL ============
 
@@ -537,7 +430,6 @@ function OrcherShell() {
   // Read before useTabUrlSync rewrites the address to the active tab's
   const initialPathRef = useRef(typeof window === 'undefined' ? '' : window.location.pathname);
   useTabUrlSync();
-  const [sidebarActive, setSidebarActive] = useState<string | null>(null);
 
   // Show Welcome tab on first visit or version update, then the page the
   // address names, opened last so that it is the one in front
@@ -548,9 +440,8 @@ function OrcherShell() {
     (async () => {
       if (shouldShowWelcome()) {
         markWelcomeSeen();
-        // An engine with runs opens on the overview; the setup guide is for an empty one
-        const start = (await engineHasRuns()) ? 'workflows/overview' : 'welcome';
-        openTab({ ...LINKABLE_TABS[start], uri: `orcher://${start}` });
+        // Home shows the setup guide itself while the engine is empty
+        openTab({ ...HOME_TAB, uri: 'orcher://home' });
       }
       const linked = tabForPath(initialPathRef.current);
       if (linked) openTab(linked);
@@ -640,44 +531,19 @@ function OrcherShell() {
     }
   }, [drawerState, openTab]);
 
-  // Restore sidebar on page load based on active tab
-  const initializedRef = useRef(false);
-  useEffect(() => {
-    if (initializedRef.current || !layout?.root) return;
-    const findActiveTab = (node: any): any => {
-      if (node.type === 'tabGroup' && node.id === layout.activePaneId) {
-        return node.tabs?.find((t: any) => t.id === node.activeTabId);
-      }
-      if (node.children) {
-        for (const child of node.children) {
-          const found = findActiveTab(child);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    const tab = findActiveTab(layout.root);
-    if (tab) {
-      initializedRef.current = true;
-      const group = tab.groupId ?? tab.icon;
-      if (group === 'workflows') {
-        setSidebarActive('workflows');
-      }
-    }
-  }, [layout, layout?.activePaneId]);
-
-  const toggleSidebar = useCallback((id: string) => {
-    setSidebarActive((prev) => prev === id ? null : id);
-  }, []);
-
   const activityBarItems: ActivityBarItem[] = useMemo(
     () => [
+      {
+        id: 'home',
+        icon: orcherActivityIcon('home'),
+        label: 'Home',
+        onClick: () => openTab({ ...HOME_TAB, uri: 'orcher://home' }),
+      },
       {
         id: 'namespaces',
         icon: orcherActivityIcon('namespaces'),
         label: 'Namespaces',
         onClick: () => {
-          setSidebarActive(null);
           openTab({
             title: 'Namespaces',
             editorId: 'orcher.namespaces-table',
@@ -690,28 +556,13 @@ function OrcherShell() {
         id: 'workflows',
         icon: orcherActivityIcon('workflows'),
         label: 'Workflows',
-        onClick: () => toggleSidebar('workflows'),
-      },
-      {
-        id: 'executions',
-        icon: orcherActivityIcon('executions'),
-        label: 'Executions',
-        onClick: () => {
-          setSidebarActive(null);
-          openTab({
-            title: 'Executions',
-            editorId: 'orcher.executions-table',
-            uri: 'orcher://executions',
-            icon: 'executions',
-          });
-        },
+        onClick: () => openTab({ ...WORKFLOWS_TAB, uri: 'orcher://workflows' }),
       },
       {
         id: 'schedules',
         icon: orcherActivityIcon('schedules'),
         label: 'Schedules',
         onClick: () => {
-          setSidebarActive(null);
           openTab({
             title: 'Schedules',
             editorId: 'orcher.schedules-table',
@@ -725,7 +576,6 @@ function OrcherShell() {
         icon: orcherActivityIcon('workers'),
         label: 'Workers',
         onClick: () => {
-          setSidebarActive(null);
           openTab({
             title: 'Workers',
             editorId: 'orcher.workers-table',
@@ -739,7 +589,6 @@ function OrcherShell() {
         icon: orcherActivityIcon('releases'),
         label: 'Releases',
         onClick: () => {
-          setSidebarActive(null);
           openTab({
             title: 'Releases',
             editorId: 'orcher.releases',
@@ -753,7 +602,6 @@ function OrcherShell() {
         icon: orcherActivityIcon('batch'),
         label: 'Batch Operations',
         onClick: () => {
-          setSidebarActive(null);
           openTab({
             title: 'Batch Operations',
             editorId: 'orcher.batch-operations',
@@ -763,11 +611,10 @@ function OrcherShell() {
         },
       },
     ],
-    [openTab, toggleSidebar],
+    [openTab],
   );
 
   const openSettingsTab = useCallback(() => {
-    setSidebarActive(null);
     openTab({
       title: 'Settings',
       editorId: 'settings',
@@ -777,12 +624,14 @@ function OrcherShell() {
   }, [openTab]);
 
   const openApiKeysTab = useCallback(() => {
-    setSidebarActive(null);
     openTab({ title: 'API keys', editorId: 'orcher.api-keys', uri: 'orcher://api-keys', icon: 'api-keys' });
   }, [openTab]);
 
+  const openGuideTab = useCallback(() => {
+    openTab({ ...LINKABLE_TABS.welcome, uri: 'orcher://welcome' });
+  }, [openTab]);
+
   const openEngineTab = useCallback(() => {
-    setSidebarActive(null);
     openTab({ title: 'Engine', editorId: 'orcher.engine', uri: 'orcher://engine', icon: 'engine' });
   }, [openTab]);
 
@@ -797,32 +646,16 @@ function OrcherShell() {
             onOpenSettings={openSettingsTab}
             onOpenApiKeys={openApiKeysTab}
             onOpenEngine={openEngineTab}
+            onOpenGuide={openGuideTab}
             onSignOut={storedApiKey() ? signOut : undefined}
           />
         ),
       },
     ],
-    [openSettingsTab, openApiKeysTab, openEngineTab],
+    [openSettingsTab, openApiKeysTab, openEngineTab, openGuideTab],
   );
 
   const [activityBarLabels] = useActivityBarLabels();
-  // On a phone the sidebar covers the page, so it closes once a page is chosen
-  const narrow = useNarrowScreen();
-
-  const sidebarContent = useMemo(() => {
-    if (sidebarActive === 'workflows') {
-      return (
-        <WorkflowsSidebar
-          openTab={(tab) => {
-            openTab(tab);
-            if (narrow) setSidebarActive(null);
-          }}
-        />
-      );
-    }
-    return null;
-  }, [sidebarActive, openTab, narrow]);
-
   const drawerElement = (
     <Drawer
       open={drawerState.type !== null}
@@ -865,10 +698,7 @@ function OrcherShell() {
         activityBarItems={activityBarItems}
         activityBarBottomItems={activityBarBottomItems}
         activityBarLabels={activityBarLabels}
-        showLeftSidebar={sidebarActive !== null}
-        leftSidebar={sidebarContent}
-        sidebarTitle={sidebarActive === 'workflows' ? 'Workflows' : undefined}
-        onSidebarToggle={() => setSidebarActive(null)}
+        showLeftSidebar={false}
         iconResolver={orcherIconResolver}
         drawer={drawerElement}
         statusBarLeft={<OrcherFooterLeft />}

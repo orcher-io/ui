@@ -4,7 +4,6 @@ import type { Page } from '@playwright/test';
 async function openWorkflowList(page: Page): Promise<void> {
   await openDashboard(page);
   await openView(page, 'Workflows');
-  await page.getByText('All Workflows', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
 }
 

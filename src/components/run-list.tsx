@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { Box, Text, Flex, Badge, Button, TextField, Table, ScrollArea, Heading } from '@radix-ui/themes';
 import { MagnifyingGlassIcon, ReloadIcon } from '@radix-ui/react-icons';
 import { ViewError } from '@/components/view-error';
@@ -66,6 +66,8 @@ function duration(ms?: number): string {
 interface RunListProps {
   /** The heading above the list */
   title: string;
+  /** Controls shown beside the heading, such as the List and Timeline switch */
+  actions?: ReactNode;
   onSelect: (run: WorkflowListItem) => void;
 }
 
@@ -73,7 +75,7 @@ interface RunListProps {
  * The list of runs, one page at a time. Filters, search and counts are the
  * engine's, so they cover every run, not only the ones on screen.
  */
-export function RunList({ title, onSelect }: RunListProps) {
+export function RunList({ title, actions, onSelect }: RunListProps) {
   const [namespaceFilter, setNamespaceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -110,7 +112,10 @@ export function RunList({ title, onSelect }: RunListProps) {
   return (
     <Flex direction="column" role="region" aria-label={title} style={{ height: '100%' }}>
       <Flex p="3" gap="3" align="center" wrap="wrap" style={{ borderBottom: '1px solid var(--gray-6)', flexShrink: 0 }}>
-        <Heading size="3" style={{ marginRight: 'auto' }}>{title}</Heading>
+        <Flex align="center" gap="3" style={{ marginRight: 'auto' }}>
+          <Heading size="3">{title}</Heading>
+          {actions}
+        </Flex>
 
         <SearchableSelect
           value={namespaceFilter}

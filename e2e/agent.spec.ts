@@ -63,7 +63,6 @@ test('an agent run opens on its steps, with tokens, cost and the answer', async 
   await page.route('**/api/v1/executions/*/journal**', (route) => route.fulfill({ json: sampleJournal() }));
   await openDashboard(page);
   await openView(page, 'Workflows' as View);
-  await page.getByText('All Workflows', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Search runs' }).fill('order-0');
   await page.getByRole('cell', { name: 'order-0', exact: true }).click();
 
