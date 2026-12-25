@@ -38,6 +38,7 @@ import {
   apiDeprecateNamespace,
   type NamespaceItem,
 } from '../../../hooks/use-orcher-api';
+import { RetentionCell, MAX_RETENTION_DAYS } from './retention-cell';
 import { HelpTip } from '../../../components/help-tip';
 import { TableSkeleton } from '../../../components/loading-skeleton';
 
@@ -299,6 +300,7 @@ function CreateNamespacePanel({
                   value={retention}
                   onChange={(e) => setRetention(e.target.value)}
                   min="1"
+                  max={MAX_RETENTION_DAYS}
                 />
                 <Text size="1" color="gray" mt="1" as="div">
                   Leave empty to keep ended runs for the engine&apos;s own period.
@@ -446,11 +448,7 @@ export function NamespacesTable() {
                     </Text>
                   </Table.Cell>
                   <Table.Cell>
-                    {ns.retentionDays ? (
-                      <Text style={{ fontSize: 'inherit' }}>{ns.retentionDays}d</Text>
-                    ) : (
-                      <Text color="gray" style={{ fontSize: 'inherit' }}>Engine default</Text>
-                    )}
+                    <RetentionCell namespace={ns} onSaved={() => { refresh(); toast.success(`Retention of ${ns.name} saved`); }} />
                   </Table.Cell>
                   <Table.Cell>
                     <Text color="gray" style={{ fontSize: 'inherit' }}>{ns.ownerEmail || '\u2014'}</Text>
