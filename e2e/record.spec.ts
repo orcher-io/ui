@@ -4,7 +4,7 @@ import { test, expect, openDashboard, openView, type View } from './fixtures';
 // each request a reviewer's clicks make. Runs only while recording:
 //   ORCHER_RECORD=preview/recording.json pnpm exec playwright test
 test.skip(!process.env.ORCHER_RECORD, 'only while recording a preview');
-test.setTimeout(15 * 60_000);
+test.setTimeout(Number(process.env.RECORD_TIMEOUT ?? 15 * 60_000));
 
 const VIEWS: View[] = ['Home', 'Namespaces', 'Workflows', 'Schedules', 'Workers', 'Releases', 'Batch Operations'];
 
@@ -38,6 +38,9 @@ test('every run, and every tab of it', async ({ page }) => {
   await openDashboard(page);
   await openView(page, 'Workflows');
   await expect(page.getByRole('heading', { name: 'Workflows' })).toBeVisible();
+  // Before any run is open: a running run's panel follows its log, a request
+  // that stays open, and the waits below only pass once the page was idle
+  await page.waitForLoadState('networkidle');
   // Every run the engine has, not only the first page the list shows
   const listed = await page.request.get('/api/v1/executions?limit=1000');
   const ids: string[] = (await listed.json()).executions.map((e: { workflowId: string }) => e.workflowId);
@@ -47,7 +50,8 @@ test('every run, and every tab of it', async ({ page }) => {
     await search.fill(id);
     await page.getByRole('cell', { name: id, exact: true }).click();
     for (const tab of ['Tasks', 'Timeline', 'Graph', 'Journal', 'Logs']) {
-      await page.getByText(new RegExp(`^${tab}`)).last().click();
+      // The run's tabs, not the List and Timeline switch of the Workflows page
+      await page.getByText(new RegExp(`^${tab}`)).and(page.locator(':not([role="radio"] *)')).last().click();
       await page.waitForLoadState('networkidle');
     }
   }
