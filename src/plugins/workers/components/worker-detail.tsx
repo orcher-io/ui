@@ -1,5 +1,8 @@
 'use client';
 
+import { TransportLabel } from './transport-badge';
+import type { WorkerTransport } from '@/lib/gateway-client';
+
 import { ViewError } from '@/components/view-error';
 import { useMemo, useState } from 'react';
 import {
@@ -58,6 +61,18 @@ function healthColor(health: string): 'green' | 'orange' | 'red' | 'gray' {
 // ============================================================================
 // Detail row
 // ============================================================================
+
+function TransportRow({ transport }: { transport: WorkerTransport }) {
+  return (
+    <>
+      <Flex align="center" gap="1" className="detail-row-label">
+        <Text style={{ color: 'var(--gray-8)', fontSize: 12 }}>Transport</Text>
+        <HelpTip content="How the worker gets its work: polling, or the worker stream" />
+      </Flex>
+      <Box style={{ color: 'var(--gray-12)', fontSize: 12 }}><TransportLabel transport={transport} /></Box>
+    </>
+  );
+}
 
 function DetailRow({ label, value, mono, help }: { label: string; value: string; mono?: boolean; help?: string }) {
   return (
@@ -156,6 +171,7 @@ export function WorkerDetail({ workerId, onSelectWorkflow }: WorkerDetailProps) 
             <CopyableValue value={worker.workerId} />
             {profile.taskQueue && <DetailRow label="Task queue" value={profile.taskQueue} mono help="The queue this worker polls for work. Runs on it are listed below" />}
             {profile.namespace && <DetailRow label="Namespace" value={profile.namespace} />}
+            {worker.transport && <TransportRow transport={worker.transport} />}
             {profile.sdk && <DetailRow label="SDK" value={profile.sdk} help="The SDK and version the worker runs" />}
             {profile.host && <DetailRow label="Host" value={profile.host} mono help="Network address where this worker is reachable" />}
             <DetailRow label="Heartbeat" value={worker.lastHeartbeat ? `${timeAgo(worker.lastHeartbeat)}` : 'Never'} help="Last time the worker sent a heartbeat. Workers are considered stale after 5 minutes" />

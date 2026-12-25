@@ -663,9 +663,14 @@ export interface WorkerInfo {
   memoryMb?: number;
   diskSpaceMb?: number;
   metadata?: Record<string, any>;
+  /** How the worker gets its work; absent when the engine doesn't say (before it reported it) */
+  transport?: WorkerTransport;
   lastHeartbeat?: string;
   createdAt: string;
 }
+
+/** Polling is the supported transport; the stream is experimental */
+export type WorkerTransport = 'poll' | 'stream';
 
 export interface SystemInfo {
   name: string;
