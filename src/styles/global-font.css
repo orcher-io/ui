@@ -90,3 +90,9 @@
 @media (prefers-reduced-motion: reduce) {
   .orcher-live-dot { animation: none; }
 }
+
+/* Popovers and callouts keep the square brand shape */
+.radix-themes .rt-PopoverContent.orcher-square,
+.radix-themes .rt-CalloutRoot {
+  border-radius: 0 !important;
+}

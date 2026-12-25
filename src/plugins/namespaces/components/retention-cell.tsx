@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import {
-  AlertDialog,
   Button,
   Callout,
   Flex,
@@ -12,6 +11,7 @@ import {
   TextField,
 } from '@radix-ui/themes';
 import { Pencil1Icon, ExclamationTriangleIcon } from '@radix-ui/react-icons';
+import { ConfirmDialog } from '../../../components/confirm-dialog';
 import { apiUpdateNamespace, type NamespaceItem } from '../../../hooks/use-orcher-api';
 
 /** The longest period the engine accepts, in days (about a hundred years). */
@@ -118,7 +118,7 @@ export function RetentionCell({
             <Pencil1Icon width={11} height={11} aria-hidden />
           </button>
         </Popover.Trigger>
-        <Popover.Content size="1" width="300px" aria-label={`Retention of ${namespace.name}`}>
+        <Popover.Content size="1" width="300px" className="orcher-square" aria-label={`Retention of ${namespace.name}`}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -181,24 +181,17 @@ export function RetentionCell({
         </Popover.Content>
       </Popover.Root>
 
-      <AlertDialog.Root open={confirming} onOpenChange={setConfirming}>
-        <AlertDialog.Content maxWidth="420px">
-          <AlertDialog.Title size="3">Delete older runs in {namespace.name}?</AlertDialog.Title>
-          <AlertDialog.Description size="2">
-            {deleteWarning(namespace.name, current, next)} This can&apos;t be undone.
-          </AlertDialog.Description>
-          <Flex gap="2" justify="end" mt="4">
-            <AlertDialog.Cancel>
-              <Button size="1" variant="soft" color="gray">
-                {current ? `Keep ${current} days` : 'Keep engine default'}
-              </Button>
-            </AlertDialog.Cancel>
-            <Button size="1" color="red" onClick={() => void save()} disabled={saving}>
-              Save and delete older runs
-            </Button>
-          </Flex>
-        </AlertDialog.Content>
-      </AlertDialog.Root>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onConfirm={save}
+        variant="danger"
+        loading={saving}
+        title={`Delete older runs in ${namespace.name}?`}
+        message={`${deleteWarning(namespace.name, current, next)} This can't be undone.`}
+        cancelLabel={current ? `Keep ${current} days` : 'Keep engine default'}
+        confirmLabel="Save and delete older runs"
+      />
     </>
   );
 }

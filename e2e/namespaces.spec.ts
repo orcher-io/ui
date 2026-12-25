@@ -57,7 +57,7 @@ test('a shorter period asks first, and Keep sends nothing', async ({ page }) => 
   await expect(page.getByText('This may delete runs')).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-  const dialog = page.getByRole('alertdialog', { name: 'Delete older runs in production?' });
+  const dialog = page.getByRole('dialog', { name: 'Delete older runs in production?' });
   await expect(dialog).toContainText('ended more than 7 days ago');
   await dialog.getByRole('button', { name: 'Keep 30 days' }).click();
   await expect(dialog).toBeHidden();
@@ -70,7 +70,7 @@ test('going back to the engine default asks first, then sends 0', async ({ page 
   await page.getByRole('button', { name: 'Edit retention of production' }).click();
   await page.getByRole('radio', { name: 'Engine default' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Save and delete older runs' }).click();
+  await page.getByRole('dialog', { name: 'Delete older runs in production?' }).getByRole('button', { name: 'Save and delete older runs' }).click();
   await expect(page.getByRole('button', { name: 'Edit retention of production' })).toHaveText('Engine default');
   expect(sent).toEqual([{ retentionDays: 0 }]);
 });
