@@ -11,6 +11,7 @@
   <a href="https://github.com/orcher-io/ui/releases/latest"><img src="https://img.shields.io/github/v/release/orcher-io/ui?style=flat-square&labelColor=0a0a0a&color=04B385&logo=github&logoColor=white&label=release" alt="release"></a>
   <a href="https://github.com/orcher-io/ui/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/orcher-io/ui/ci.yml?branch=main&style=flat-square&labelColor=0a0a0a&color=38BDF0&logo=github&logoColor=white&label=CI" alt="CI"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-04B385?style=flat-square&labelColor=0a0a0a" alt="Apache 2.0"></a>
+  <a href="https://discord.gg/BwWEDJzTs"><img src="https://img.shields.io/badge/chat-Discord-38BDF0?style=flat-square&labelColor=0a0a0a&logo=discord&logoColor=white" alt="Discord"></a>
 </div>
 
 <br />
